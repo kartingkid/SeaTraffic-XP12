@@ -7,3 +7,21 @@
 
 .DS_Store
 Thumbs.db
+
+# SeaTraffic v3.0 generated files
+/build/
+/SeaTraffic/64/*.xpl
+*.o
+*.so
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+/Studio/workspace/
+/Studio/backups/
+/Studio/osm_cache/
+/Studio/.venv/
+/release_preparation/
+/archive/

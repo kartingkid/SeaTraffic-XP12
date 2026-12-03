@@ -1,3 +1,0 @@
-PROJECT=SeaTraffic
-VER=131
-VERSION=1.31

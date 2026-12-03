@@ -1,0 +1,7 @@
+database_id,route_id,enabled,speed_knots,wake_enabled,wake_size,acceleration_mps2,deceleration_mps2,start_wait_sec,end_wait_sec,route_mode,vessel_count,spacing_m
+3c037e66-46dd-4018-8485-a9aed371a5e2,RT000988,1,18,1,large,0.025,0.035,,,,,
+3c037e66-46dd-4018-8485-a9aed371a5e2,RT000492,1,22,0,,0.025,0.035,,,,,
+3c037e66-46dd-4018-8485-a9aed371a5e2,RT001706,1,,,,0.030,0.040,,,,,
+3c037e66-46dd-4018-8485-a9aed371a5e2,RT002392,1,12,1,small,0.060,0.080,,,circular,,
+3c037e66-46dd-4018-8485-a9aed371a5e2,RT003643,1,4,1,small,0.100,0.120,,,,,
+3c037e66-46dd-4018-8485-a9aed371a5e2,RT004159,1,,,,,,,,,,

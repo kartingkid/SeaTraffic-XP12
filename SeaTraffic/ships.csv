@@ -1,0 +1,16 @@
+ship_id,name,category,model,length_m,beam_m,speed_knots,wake_size,wake_enabled,enabled
+ST0001,Blue Horizon,tanker,ships/Aframax_tanker_BLUE_HORIZON.obj,245.0,44.1,15.5508,auto,1,1
+ST0002,Ocean Trader,cargo,ships/Generic_container_OCEAN_TRADER.obj,210.0,31.957,15.5508,auto,1,1
+ST0003,Pacific Spirit,tanker,ships/Crude_tanker_PACIFIC_SPIRIT.obj,245.0,44.1,15.5508,auto,1,1
+ST0004,Ocean Enterprise,cargo,ships/Generic_container_OCEAN_ENTERPRISE.obj,210.0,31.957,15.5508,auto,1,1
+ST0005,Channel Star,veh/big,ships/Ferry_Blue_ropax_CHANNEL_STAR.obj,180.0,29.24,19.4384,auto,1,1
+ST0006,Island Queen,veh/big,ships/Ferry_Red_ropax_ISLAND_QUEEN.obj,180.0,29.24,19.4384,auto,1,1
+ST0007,Gas Energy,tanker,ships/LNG_Blue_lng_GAS_ENERGY.obj,260.0,46.8,15.5508,auto,1,1
+ST0008,Arctic Gas,tanker,ships/LNG_Grey_lng_ARCTIC_GAS.obj,260.0,46.8,15.5508,auto,1,1
+ST0009,Gas Pioneer,tanker,ships/LNG_Red_lng_GAS_PIONEER.obj,260.0,46.8,15.5508,auto,1,1
+ST0010,Ocean Navigator,cargo,ships/Generic_container_OCEAN_NAVIGATOR.obj,210.0,31.957,15.5508,auto,1,1
+ST0011,Atlantic Pioneer,tanker,ships/Generic_tanker_ATLANTIC_PIONEER.obj,245.0,44.1,15.5508,auto,1,1
+ST0012,Atlantic Trader,cargo,ships/Generic_container_ATLANTIC_TRADER.obj,210.0,31.957,15.5508,auto,1,1
+ST0013,Ocean Voyager,cargo,ships/Generic_container_OCEAN_VOYAGER.obj,210.0,31.957,15.5508,auto,1,1
+ST0014,Channel Spirit,veh/big,ships/Generic_ropax_CHANNEL_SPIRIT.obj,180.0,29.24,19.4384,auto,1,1
+ST0015,Nordic Star,tanker,ships/Product_tanker_NORDIC_STAR.obj,245.0,44.1,15.5508,auto,1,1

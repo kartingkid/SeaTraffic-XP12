@@ -1,0 +1,4 @@
+database_id,route_id,waypoint_index,terminal_name,wait_sec,berth_heading_deg,align_sec,berth_forward_m,berth_starboard_m
+3c037e66-46dd-4018-8485-a9aed371a5e2,RT002392,13,Woodside,60,158,60,0,5
+3c037e66-46dd-4018-8485-a9aed371a5e2,RT002392,9,Seacombe,60,166,60,0,0
+3c037e66-46dd-4018-8485-a9aed371a5e2,RT002392,4,Liverpool Pier Head,60,158,60,0,5

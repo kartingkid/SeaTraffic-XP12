@@ -1,0 +1,50 @@
+# SeaTraffic v3.0 runtime licensing
+
+Original developer: Jonathan Harris (Marginal).
+Version 3.0 development contributor: kartingkid.
+
+## Plugin software
+
+GNU Lesser General Public License version 2.1.
+
+See Licences/LGPL-2.1.txt.
+
+Corresponding plugin source is supplied in
+SeaTraffic-v3.0-Source.tar.gz.
+
+## Original artwork
+
+Creative Commons Attribution-ShareAlike 4.0
+International applies to the original artwork
+identified in Licences/FINAL-ARTWORK-LICENCES.csv.
+
+Attribution: SeaTraffic v3.0 contributors.
+
+See Licences/CC-BY-SA-4.0.txt.
+
+## Inherited artwork
+
+Original attribution and applicable upstream
+licensing terms are retained.
+
+See Licences/UPSTREAM-ARTWORK.md.
+
+Medium vehicle ferry courtesy of Roy Leonard.
+
+Separate contributor or asset restrictions,
+where applicable, continue to apply.
+
+## Route databases
+
+Map data copyright OpenStreetMap contributors.
+
+Open Database License version 1.0.
+
+See Licences/ODbL-1.0.html and
+Licences/ROUTE-DATA-LICENCE.md.
+
+## External projects
+
+OpenSceneryX is a separate external dependency.
+
+Modified Little Xpconnect is not included.

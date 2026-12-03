@@ -23,8 +23,19 @@
 #include <time.h>
 #include <sys/types.h>
 
-#define XPLM200	/* Requires X-Plane 9.0 or later */
-#define XPLM210	/* Uses asynchronous object loading if on v10 */
+#ifndef XPLM302
+#define XPLM302 1
+#endif
+#ifndef XPLM300
+#define XPLM300 1
+#endif
+#ifndef XPLM200
+#define XPLM200 1
+#endif
+#ifndef XPLM210
+#define XPLM210 1
+#endif
+
 #include "XPLMDataAccess.h"
 #include "XPLMDisplay.h"
 #include "XPLMGraphics.h"
@@ -33,6 +44,9 @@
 #include "XPLMScenery.h"
 #include "XPLMUtilities.h"
 #include "XPUIGraphics.h"
+#include "XPLMInstance.h"   // nst0022
+#include "XPLMProcessing.h" // nst0022
+#include "XPLMMap.h"        // nst0022 2.1
 
 #if APL
 #  include <OpenGL/gl.h>
@@ -71,12 +85,6 @@
 #define LIBRARY_PREFIX "marginal/seatraffic/"	/* library names */
 #define LIBRARY_TOKEN_MAX 8 	/* token size */
 
-/* rendering options */
-#define DO_LOCAL_MAP
-enum
-{
-    menu_idx_local_map
-} menu_idx;
 #ifdef DEBUG
 #  define DO_ACTIVE_LIST
 #endif
@@ -89,6 +97,28 @@ typedef enum	/* use -fshort-enums with gcc */
     leisure, tourist, cruise, ped_sml, ped_med, veh_sml, veh_med, veh_big, cargo, tanker,
     ship_kind_count
 } ship_kind_t;
+
+typedef struct  // nst0022 2.1
+{
+  ship_kind_t   kind;
+  char        * name;
+}
+  icon_library_t;
+
+static const icon_library_t default_icon_library[] =    // nst0022 2.1
+{
+  {leisure,	"Resources/plugins/SeaTraffic/icon_power.png"  },
+  {tourist,	"Resources/plugins/SeaTraffic/icon_tour.png"   },
+  {cruise,	"Resources/plugins/SeaTraffic/icon_cruise.png" },
+  {ped_sml,	"Resources/plugins/SeaTraffic/icon_ped_sml.png"},
+  {ped_med,	"Resources/plugins/SeaTraffic/icon_ped_med.png"},
+  {veh_sml,	"Resources/plugins/SeaTraffic/icon_veh_sml.png"},
+  {veh_med,	"Resources/plugins/SeaTraffic/icon_veh_med.png"},
+  {veh_big,	"Resources/plugins/SeaTraffic/icon_veh_big.png"},
+  {cargo,	  "Resources/plugins/SeaTraffic/icon_cargo.png"  },
+  {tanker,	"Resources/plugins/SeaTraffic/icon_tanker.png" },
+};
+
 
 /* Description of a kind of ship */
 typedef struct
@@ -124,15 +154,32 @@ typedef struct
     int south, west;
 } tile_t;
 
+/*
+ * Stage 55.1:
+ * Permanent route identifier: RT + six digits + NUL.
+ */
+#define ST_ROUTE_ID_SIZE 9
+#define ST_ROUTE_ID_MAX 999999U
+#define ST_ROUTE_ID_EXHAUSTED 1000000U
+
+/*
+ * Stage 55.1d.2:
+ * Permanent route database identity.
+ */
+#define ST_DATABASE_ID_SIZE 37
+#define ST_DATABASE_NAME_SIZE 256
+
 /* A route from routes.txt */
 typedef struct
 {
     loc_t *path;
-#if defined(DO_LOCAL_MAP) || defined(DO_ACTIVE_LIST)
-    char *name;
-#endif
+    char *name;            // nst0022 2.1 activated
     ship_kind_t ship_kind;
     unsigned short pathlen;
+
+    /* Empty for legacy routes without an identifier. */
+    char route_id[ST_ROUTE_ID_SIZE];
+
 } route_t;
 
 /* List of routes */
@@ -143,10 +190,46 @@ typedef struct route_list_t
 } route_list_t;
 
 /* An active route */
+/* Individual custom vessel definition. */
+struct st_vessel;
+struct st_route_settings;
+
+#include "motion_profile.h"
+#include "journey_leg.h"
+
 typedef struct active_route_t
 {
     struct active_route_t *next;
+
+    /* Stage 54E.1: unique identity for this active vessel. */
+    unsigned int runtime_id;
     const ship_t *ship;		/* Ship description */
+    const struct st_vessel *vessel; /* Individual vessel, or NULL for legacy */
+
+    /* Stage 56B: immutable route overrides, or NULL. */
+    const struct st_route_settings *settings;
+
+    /* SeaTraffic v3.0 - kartingkid: independent journey motion state. */
+    double *journey_distances_m;
+    double journey_length_m;
+    double journey_clearance_m;
+    double journey_start_time;
+    double journey_speed_mps;
+    st_motion_profile_t journey_profile;
+
+    /* SeaTraffic v3.0 - kartingkid: multi-terminal journey state. */
+    st_journey_leg_t journey_leg;
+    int journey_multi_terminal;
+    int journey_circular;
+    int journey_waiting;
+    int journey_terminal_node;
+
+    /* SeaTraffic v3.0 - kartingkid: per-vessel visual heading state. */
+    int heading_initialised;
+    float heading_target;
+    float heading_displayed;
+    double heading_update_time;
+
     route_t *route;		/* The route it's on */
     int direction;		/* Traversing path 1=forwards, -1=reverse */
     int last_node;		/* The last node visited on that route */
@@ -159,11 +242,10 @@ typedef struct active_route_t
     double altmsl;		/* Altitude */
     XPLMProbeRef ref_probe;	/* Terrain probe */
     XPLMDrawInfo_t drawinfo;	/* Where to draw the ship */
-#ifdef DO_LOCAL_MAP
-    int mapx, mapy;		/* position in local map */
-#endif
+    XPLMInstanceRef * instance_ref_ship; // nst0022 new field
+    XPLMInstanceRef * instance_ref_wake; // nst0022 2.2 new field
+    int               set_pos_once_wake; // nst0022 new field
 } active_route_t;
-
 
 /* globals */
 extern const ship_t ships[ship_kind_count];
@@ -171,6 +253,21 @@ extern const ship_t ships[ship_kind_count];
 
 /* prototypes */
 int readroutes(char *mypath, char *err);
+void routes_cleanup(void);
+
+/* Stage 55.1: lookup by permanent route identifier. */
+route_t *routes_find_by_id(const char *route_id);
+
+/* Route database metadata. */
+const char *routes_database_id(void);
+const char *routes_database_name(void);
+int routes_database_identified(void);
+
+/*
+ * Zero means no allocation counter was supplied.
+ * ST_ROUTE_ID_EXHAUSTED means no IDs remain.
+ */
+unsigned int routes_next_route_id(void);
 route_list_t *getroutesbytile(int south, int west);
 
 route_list_t *route_list_add(route_list_t **route_list, route_t *route);
@@ -184,8 +281,9 @@ active_route_t *active_route_get(active_route_t *active_routes, int n);
 active_route_t *active_route_get_byroute(active_route_t *active_routes, route_t *route);
 void active_route_pop(active_route_t **active_routes, int n);
 int active_route_length(active_route_t *active_routes);
-void active_route_sort(active_route_t **active_routes, int active_n);
+//void active_route_sort(active_route_t **active_routes, int active_n); // nst0022 2.3
 
-int models_init();
+int models_init(char *respath);
+void models_cleanup(void);
 ship_models_t *models_for_tile(int south, int west);
 XPLMObjectRef loadobject(const char *path);
