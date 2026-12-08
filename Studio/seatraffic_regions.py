@@ -112,3 +112,20 @@ def cache_path(region, bbox=None):
     key = region if bbox is None else 'custom-'+hashlib.sha256(json.dumps(list(bbox)).encode()).hexdigest()[:20]
     p = ws.ROOT.parent/'osm_cache'/(key+'.osm'); p.parent.mkdir(parents=True,exist_ok=True)
     return p
+
+
+def archive_region(db):
+    """Remove a saved inactive region from the list by moving its entire folder."""
+    db = str(uuid.UUID(db))
+    if db not in names(): raise ValueError('Region is not registered')
+    if db == active(): raise ValueError('Cannot remove the active region')
+    if len(names()) <= 1: raise ValueError('Cannot remove the last saved region')
+    source = folder(db)
+    if source.is_symlink() or not source.is_dir():
+        raise ValueError('Region folder is not a regular directory')
+    archive_root = root().parent / 'deleted_regions'
+    archive_root.mkdir(exist_ok=True)
+    if archive_root.is_symlink(): raise ValueError('Archive folder must not be a symbolic link')
+    destination = archive_root / (db + '-' + uuid.uuid4().hex)
+    source.rename(destination)
+    return destination

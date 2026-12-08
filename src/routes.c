@@ -1041,7 +1041,7 @@ void active_route_pop(active_route_t **active_routes, int n)
     if (this->ref_probe)
         XPLMDestroyProbe(this->ref_probe);
 
-    /* SeaTraffic v3.0 - kartingkid: release cumulative journey distances. */
+    /* Stage 57A: release cumulative journey distances. */
     free(this->journey_distances_m);
 
     free(this);

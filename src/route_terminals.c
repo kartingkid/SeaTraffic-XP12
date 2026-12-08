@@ -721,7 +721,7 @@ void route_terminals_init(
             record.has_wait = 1;
         }
 
-        /* SeaTraffic v3.0 - kartingkid: optional visual berth heading. Invalid optional
+        /* Stage 57A.7c: optional visual berth heading. Invalid optional
          * values do not discard the existing terminal or waiting time. */
         if (field_count >= 7 && (*fields[5] || *fields[6]))
         {

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "family": "0a9a874238c24d5e0ef85f1f619a69f22be5851769f5f505db5a028615759ac9",
+  "size": [
+    1024,
+    1024
+  ],
+  "mask_sha256": "984f33581da701199c480c15b41914ec4563fd579a61e21efbf0de7bfec118e7",
+  "reference": "Generic_container_OCEAN_ENTERPRISE.obj"
+}

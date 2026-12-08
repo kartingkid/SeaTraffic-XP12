@@ -8,6 +8,7 @@ import seatraffic_workspace as ws
 import seatraffic_core as core
 
 NAMES = ['routes.txt', *ws.FIELDS]
+ROUTE_NAMES = tuple(n for n in NAMES if n != 'ships.csv')
 
 def safe(root, rel):
     p = Path(rel)
@@ -83,7 +84,7 @@ def resource_paths(root):
 
 def managed(root, rel):
     rel=Path(rel)
-    if not (str(rel) in NAMES or (rel.suffix.lower() in RESOURCE_EXT and (len(rel.parts)==1 or rel.parts[0]=='ships'))):
+    if not (str(rel) in (*NAMES, "visibility.conf") or (rel.suffix.lower() in RESOURCE_EXT and (len(rel.parts)==1 or rel.parts[0]=='ships'))):
         raise ValueError('Unmanaged file: '+str(rel))
     p=safe(root,rel)
     if any(q.is_symlink() for q in [p,*p.parents] if q != root and q.is_relative_to(root)):
@@ -116,26 +117,29 @@ def apply_state(root, source, state):
             p.parent.mkdir(parents=True,exist_ok=True); atomic_copy(managed(source,rel),p)
     verify_state(root,state)
 
-def record(backup, target, before, after, status):
+def record(backup, target, before, after, status, identity=None):
     p=backup/'manifest.json'; tmp=p.with_suffix('.tmp')
-    tmp.write_text(json.dumps(dict(version=1,target=str(target),before=before,after=after,status=status,backup_region=region_description(backup)),indent=2),encoding='utf-8'); os.replace(tmp,p)
+    tmp.write_text(json.dumps(dict(version=1,target=str(target),before=before,after=after,status=status,backup_region=region_description(backup), **(identity or {})),indent=2),encoding='utf-8'); os.replace(tmp,p)
 
 def target_check(target):
     target=Path(target).resolve()
     if target==ws.ROOT.resolve() or not (target/'64'/'lin.xpl').is_file(): raise ValueError('Select the installed Linux SeaTraffic plugin folder')
     return target
 
-def transaction(target, source, after, prefix='Deployment-'):
+def transaction(target, source, after, prefix='Deployment-', operation=None):
+    identity = None
+    if operation:
+        identity = dict(operation=operation, deployed_region=region_description(source) if operation not in ('vessels', 'recovery-vessels') else 'Vessel resources only', previous_region=region_description(target))
     verify_state(source,{k:v for k,v in after.items() if v is not None})
     backup,before=snapshot(target,after,prefix)
-    record(backup,target,before,after,'pending')
+    record(backup,target,before,after,'pending',identity)
     try:
         apply_state(target,source,after)
-        record(backup,target,before,after,'complete')
+        record(backup,target,before,after,'complete',identity)
     except Exception as error:
         try:
             apply_state(target,backup,before)
-            record(backup,target,before,after,'recovered')
+            record(backup,target,before,after,'recovered',identity)
         except Exception as recovery:
             raise RuntimeError(f'Deployment/recovery failed: {error}; {recovery}. Backup: {backup}') from recovery
         raise RuntimeError(f'Operation failed; original files restored. Backup: {backup}. {error}') from error
@@ -156,7 +160,124 @@ def region_prefix(root):
 def deploy(target, files):
     target=target_check(target)
     after={str(p):digest(managed(ws.ROOT,p)) for p in files}
-    return transaction(target,ws.ROOT,after,region_prefix(target))
+    import seatraffic_lighting as lighting
+    if lighting.enabled():
+        with tempfile.TemporaryDirectory(prefix='StudioLighting-') as tmp:
+            stage=Path(tmp)
+            after=lighting.stage_deployment(stage, files)
+            return transaction(target,stage,after,region_prefix(ws.ROOT), operation="workspace")
+    return transaction(target,ws.ROOT,after,region_prefix(ws.ROOT), operation="workspace")
+
+def vessel_plan(target):
+    target = target_check(target)
+    catalogue = managed(ws.ROOT, 'ships.csv')
+    with catalogue.open(encoding='utf-8-sig', newline='') as stream:
+        reader = csv.DictReader(stream)
+        if not set(ws.FIELDS['ships.csv']).issubset(reader.fieldnames or []):
+            raise ValueError('Missing vessel catalogue columns')
+        ships = list(reader)
+    ids = set()
+    files = {Path('ships.csv')}
+    if len(ships) > 4096: raise ValueError('Too many vessels')
+    for row in ships:
+        check_ship(row)
+        if row['ship_id'] in ids: raise ValueError('Duplicate vessel ID')
+        ids.add(row['ship_id'])
+        files.update(x.relative_to(ws.ROOT) for x in resources(ws.ROOT, row))
+    # Validate installed routes against the proposed catalogue, not the active region.
+    with tempfile.TemporaryDirectory(prefix='StudioVesselCheck-') as tmp:
+        check = Path(tmp)
+        for name in NAMES:
+            if name == 'ships.csv': shutil.copy2(catalogue, check/name)
+            elif managed(target,name).is_file(): shutil.copy2(managed(target,name), check/name)
+        h, routes, warnings = core.read_routes_file(check/'routes.txt')
+        core.validate_ids(routes)
+        tables, errors = core.inspect_config(check,routes,h)
+        if warnings or errors: raise ValueError('Installed route compatibility: '+ '\n'.join(warnings+errors))
+        # Refuse changing the meaning of an existing assigned ID.
+        old, _ = core.inspect_config(target,routes,h)
+        oldships = {r['ship_id']:r for r in old.get('ships.csv',[])}
+        newships = {r['ship_id']:r for r in ships}
+        for row in tables.get('route_assignments.csv',[]):
+            sid = row['ship_id']
+            if sid not in oldships or any(oldships[sid].get(k)!=newships[sid].get(k) for k in ('model','category')):
+                raise ValueError('Assigned vessel identity changed: '+sid)
+            if row.get('enabled')=='1' and newships[sid]['enabled']!='1':
+                raise ValueError('Assigned vessel disabled: '+sid)
+    return sorted(files)
+
+def deploy_vessels(target):
+    target = target_check(target)
+    files = vessel_plan(target)
+    import seatraffic_lighting as lighting
+    with tempfile.TemporaryDirectory(prefix='StudioVessels-') as tmp:
+        stage = Path(tmp)
+        after = lighting.stage_deployment(stage, files)
+        if any(k != 'ships.csv' and Path(k).suffix.lower() not in RESOURCE_EXT for k in after):
+            raise ValueError('Unexpected vessel deployment file')
+        return transaction(target, stage, after, 'Vessels-'+region_prefix(target), operation='vessels')
+
+def validate_route_stage(stage, target):
+    import uuid
+    h, routes, warnings = core.read_routes_file(stage/'routes.txt')
+    core.validate_ids(routes)
+    uuid.UUID(core.metadata(h, 'database_id'))
+    if any(not r.route_id for r in routes): raise ValueError('Missing route IDs')
+    for name in (*ROUTE_NAMES[1:], 'ships.csv'):
+        with (stage/name).open(encoding='utf-8-sig', newline='') as stream:
+            reader = csv.DictReader(stream)
+            if not set(ws.FIELDS[name]).issubset(reader.fieldnames or []):
+                raise ValueError('Missing columns: '+name)
+            if any(None in row or None in row.values() for row in reader):
+                raise ValueError('Malformed row: '+name)
+    tables, errors = core.inspect_config(stage, routes, h)
+    if warnings or errors: raise ValueError('Route compatibility: '+ '\n'.join(warnings+errors))
+    ships = {row['ship_id']: row for row in tables['ships.csv']}
+    if len(ships)>4096: raise ValueError('Too many installed vessels')
+    for row in ships.values(): check_ship(row)
+    for name in ('route_settings.csv','route_terminals.csv'):
+        for row in tables[name]: ws.validate(name,row)
+    for row in tables['route_assignments.csv']:
+        if row['enabled'] not in ('0','1'): raise ValueError('Invalid assignment enabled flag')
+        ship = ships[row['ship_id']]
+        if row['enabled']=='1':
+            if ship['enabled']!='1': raise ValueError('Assigned vessel disabled: '+row['ship_id'])
+            resources(target,ship)
+    return tables
+
+
+def stage_routes(stage, target):
+    for name in ROUTE_NAMES:
+        if not managed(target,name).is_file(): raise ValueError('Installed route configuration incomplete; use full deployment first: '+name)
+    for name in ROUTE_NAMES: shutil.copy2(managed(ws.ROOT,name),stage/name)
+    shutil.copy2(managed(target,'ships.csv'),stage/'ships.csv')
+    tables = validate_route_stage(stage,target)
+    local = {row['ship_id']:row for row in ws.rows('ships.csv')}
+    installed = {row['ship_id']:row for row in tables['ships.csv']}
+    for row in tables['route_assignments.csv']:
+        sid = row['ship_id']
+        if sid not in local or any(local[sid].get(k)!=installed[sid].get(k) for k in ('model','category')):
+            raise ValueError('Assigned vessel identity differs; deploy vessels first: '+sid)
+    return {name:digest(stage/name) for name in ROUTE_NAMES}
+
+
+def route_plan(target):
+    target = target_check(target)
+    with tempfile.TemporaryDirectory(prefix='StudioRouteCheck-') as tmp:
+        return stage_routes(Path(tmp),target)
+
+
+def deploy_routes(target, expected=None):
+    target = target_check(target)
+    with tempfile.TemporaryDirectory(prefix='StudioRoutes-') as tmp:
+        stage = Path(tmp)
+        after = stage_routes(stage,target)
+        if expected is not None and after != expected:
+            raise ValueError('Route configuration changed after confirmation; retry')
+        if digest(stage/'ships.csv') != digest(managed(target,'ships.csv')):
+            raise ValueError('Installed catalogue changed; retry')
+        return transaction(target,stage,after,'Routes-'+region_prefix(stage),operation='routes')
+
 
 def read_manifest(backup):
     m=json.loads((backup/'manifest.json').read_text(encoding='utf-8'))
@@ -168,7 +289,37 @@ def restore(backup):
     backup=Path(backup).resolve(); m=read_manifest(backup); target=target_check(m['target'])
     verify_state(backup,m['before'])
     if m['status']=='complete': verify_state(target,m['after'])
-    return transaction(target,backup,m['before'],region_prefix(target))
+    if route_manifest(m):
+        with tempfile.TemporaryDirectory(prefix='StudioRouteRestore-') as tmp:
+            stage = Path(tmp)
+            for name in ROUTE_NAMES:
+                if m['before'].get(name) is None:
+                    raise ValueError('Route recovery requires a complete previous route configuration')
+                shutil.copy2(managed(backup,name),stage/name)
+            shutil.copy2(managed(target,'ships.csv'),stage/'ships.csv')
+            validate_route_stage(stage,target)
+    return transaction(target,backup,m['before'],region_prefix(target), operation='recovery-visibility' if visibility_manifest(m) else 'recovery-vessels' if vessel_manifest(backup,m) else 'recovery-routes' if route_manifest(m) else 'recovery')
+
+def vessel_manifest(backup, manifest):
+    return manifest.get('operation') in ('vessels', 'recovery-vessels') or (bool(manifest['after']) and all(k == 'ships.csv' or Path(k).suffix.lower() in RESOURCE_EXT for k in manifest['after']))
+
+def route_manifest(manifest):
+    return manifest.get('operation') in ('routes','recovery-routes')
+
+
+def visibility_manifest(manifest):
+    return manifest.get("operation") in ("visibility", "recovery-visibility")
+
+def history_label(backup, manifest):
+    if visibility_manifest(manifest):
+        return "Visibility settings only" + (" (recovery)" if manifest.get("operation") == "recovery-visibility" else "")
+    if route_manifest(manifest):
+        return 'Routes only: '+manifest.get('deployed_region','Unknown region')+(' (recovery)' if manifest.get('operation')=='recovery-routes' else '')
+    if vessel_manifest(backup, manifest):
+        return 'Vessel resources only' + (' (recovery)' if manifest.get('operation') == 'recovery-vessels' else '')
+    if manifest.get('deployed_region'):
+        return manifest['deployed_region'] + (' (recovery)' if manifest.get('operation') == 'recovery' else '')
+    return 'Previous region: ' + (manifest.get('backup_region') or region_description(backup))
 
 def restore_dialog(app):
     root=ws.ROOT.parent/'backups'
@@ -182,7 +333,7 @@ def restore_dialog(app):
             m=read_manifest(b)
             try: target_check(m['target'])
             except ValueError: continue
-            name=m.get('backup_region') or region_description(b)
+            name=history_label(b,m)
             i=tree.insert('','end',text=name+' | '+b.name,values=(m['target'],m['status'])); choices[i]=b
         except Exception:
             if (b/'deployment.txt').is_file(): tree.insert('','end',text=b.name,values=('Legacy backup','Not verified'))
@@ -192,12 +343,13 @@ def restore_dialog(app):
         b=choices[sel[0]]
         try:
             m=read_manifest(b)
-            if not messagebox.askyesno('Restore deployment','Restore '+(m.get('backup_region') or region_description(b))+' over '+region_description(Path(m['target']))+'?\n\nDestination:\n'+m['target']+'\n\nClose X-Plane first. Current files will be backed up. Studio workspace and binary are untouched.',parent=d): return
+            if not messagebox.askyesno('Restore deployment','Restore '+('visibility settings only' if visibility_manifest(m) else 'vessel resources only' if vessel_manifest(b,m) else ('route configuration only: ' if route_manifest(m) else '') + (m.get('previous_region') or m.get('backup_region') or region_description(b)))+' over '+region_description(Path(m['target']))+'?\n\nDestination:\n'+m['target']+'\n\nClose X-Plane first. Current files will be backed up. Studio workspace and binary are untouched.',parent=d): return
             recovery=restore(b)
             app.refresh_installed_region(m['target'])
             messagebox.showinfo('Restore XP configuration','Restore verified. Recovery backup: '+str(recovery),parent=d); d.destroy()
         except Exception as e: messagebox.showerror('Restore',str(e),parent=d)
     ttk.Label(d,text='Restore the latest matching deployment. Older or externally modified installations are refused. Legacy backups are listed but not restorable.').pack(padx=10)
+    ttk.Button(d,text='Help',command=lambda: __import__('seatraffic_help').open_help(d,51)).pack(pady=5)
     ttk.Button(d,text='Restore XP configuration',command=run).pack(pady=5)
     ttk.Button(d,text='Close',command=d.destroy).pack(pady=5)
 
@@ -228,6 +380,7 @@ def assignments(app,route,db):
         except Exception as e: messagebox.showerror('Assignments',str(e),parent=d)
     bar=ttk.Frame(d); bar.pack(pady=10)
     for label,cmd in [('Assign / enable',lambda:change('1')),('Disable',lambda:change('0')),('Remove',lambda:change(None)),('Save locally',save),('Cancel',d.destroy)]: ttk.Button(bar,text=label,command=cmd).pack(side='left')
+    ttk.Button(bar,text='Help',command=lambda: __import__('seatraffic_help').open_help(d,32)).pack(side='left')
     refresh(); app.wait_window(d)
 
 def catalogue(app, model=None, category=None):
@@ -251,7 +404,9 @@ def catalogue(app, model=None, category=None):
         if model and ws.inside(model): variables['model'].set(str(Path(model).resolve().relative_to(ws.ROOT.resolve()))); variables['name'].set(Path(model).stem)
         combo.set('New vessel')
     def browse():
-        p=filedialog.askopenfilename(parent=d,initialdir=ws.ROOT,filetypes=[('OBJ8','*.obj')])
+        from seatraffic_vessel_picker import choose_models
+        selected=choose_models(d, initialdir=ws.ROOT / 'ships', multiple=False)
+        p=selected[0] if selected else None
         if p:
             if not ws.inside(p): messagebox.showerror('Catalogue','Copy model and textures into workspace first.',parent=d); return
             variables['model'].set(str(Path(p).resolve().relative_to(ws.ROOT.resolve())))
@@ -265,6 +420,7 @@ def catalogue(app, model=None, category=None):
         except Exception as e: messagebox.showerror('Catalogue',str(e),parent=d)
     bar=ttk.Frame(d); bar.grid(columnspan=2,pady=10)
     for label,cmd in [('New',new),('Browse model',browse),('Save locally',save),('Cancel',d.destroy)]: ttk.Button(bar,text=label,command=cmd).pack(side='left')
+    ttk.Button(bar,text='Help',command=lambda: __import__('seatraffic_help').open_help(d,27)).pack(side='left')
     if model or not data: new()
     else: combo.current(0); load()
     app.wait_window(d)

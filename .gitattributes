@@ -1,0 +1,10 @@
+
+# Binary documentation and artwork
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.blend binary
+*.zip binary
+*.gz binary
+*.xpl binary

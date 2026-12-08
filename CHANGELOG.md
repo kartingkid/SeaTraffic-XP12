@@ -1,3 +1,13 @@
+## SeaTraffic v3.1
+
+- Native navigation and cabin lighting.
+- Integrated Studio lighting and vessel family management.
+- Independent vessel and route deployment.
+- Configurable rendering and extended tracking distances.
+- Enhanced Little Xpconnect integration.
+- Updated Edition 2 manual and integrated help.
+- Public fleet supplied with lighting configured.
+
 # Changelog
 
 ## 3.0 — December 2026 production candidate

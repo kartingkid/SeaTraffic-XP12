@@ -48,11 +48,11 @@ typedef struct st_route_settings
 
     st_route_wake_size_t wake_size;
 
-    /* SeaTraffic v3.0 - kartingkid: optional journey acceleration. */
+    /* Stage 57A: optional journey acceleration. */
     int has_acceleration;
     double acceleration_mps2;
 
-    /* SeaTraffic v3.0 - kartingkid: optional journey deceleration. */
+    /* Stage 57A: optional journey deceleration. */
     int has_deceleration;
     double deceleration_mps2;
 

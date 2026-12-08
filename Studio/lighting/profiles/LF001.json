@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "profile_id": "LF001",
+  "family": "Oil tanker",
+  "status": "PROVISIONAL",
+  "geometry_sha256": "b6e1d98f6c9d7746eee8af3642fe04e55a9caef0e588cbf50a3d22b3d79fccff",
+  "fingerprint_method": "OBJ8-VT-IDX-TRIS-v1",
+  "defaults": {
+    "port": [
+      -21.98482488042786,
+      9.873406698466942,
+      127.32952820777211
+    ],
+    "starboard": [
+      21.98482488042786,
+      9.873406698466942,
+      127.32952820777211
+    ],
+    "forward_masthead": [
+      0.0,
+      19.009323908778846,
+      21.962145473683968
+    ],
+    "aft_masthead": [
+      0.0,
+      32.91020995094413,
+      213.8912306355757
+    ],
+    "stern": [
+      0.0,
+      9.691563819492346,
+      244.96668512606405
+    ],
+    "all_round_white": null
+  },
+  "optional_positions": {},
+  "reference_model": "Aframax_tanker_BLUE_HORIZON.obj"
+}

@@ -93,7 +93,31 @@ static int ships_suspended=0;
 static float ships_suspended_at=0.0f;
 static tile_t current_tile={0,0};
 static int active_n=0;
+#define ST_TELEMETRY_MAX 256
 static int active_max = ACTIVE_DEFAULT;
+static float st_draw_distance = DRAW_DISTANCE;
+static int st_tracking_km = 0;
+static loc_t st_tracking_origin;
+static float st_next_coverage_refresh;
+#include "visibility_settings.h"
+
+static void st_load_visibility(void)
+{
+    char path[PATH_MAX];
+    int draw = 20, tracking = 0;
+    snprintf(path, sizeof(path), "%s/visibility.conf", relpath);
+    FILE *f = fopen(path, "r");
+    if (f) {
+        if (!st_visibility_read(f, &draw, &tracking))
+            XPLMDebugString("SeaTraffic: Invalid visibility.conf; using defaults\n");
+        fclose(f);
+    }
+    st_draw_distance = draw * 1000.f;
+    st_tracking_km = tracking;
+    active_max = tracking ? ST_TELEMETRY_MAX : ACTIVE_DEFAULT;
+    snprintf(path, sizeof(path), "SeaTraffic: Visibility %d km; tracking %d km; capacity %d\n", draw, tracking, active_max);
+    XPLMDebugString(path);
+}
 static active_route_t *active_routes = NULL;
 
 /*
@@ -134,13 +158,13 @@ static unsigned int st_allocate_runtime_id(void)
 }
 
 /* Stage 5: read-only ship telemetry for Little Xpconnect. */
-#define ST_TELEMETRY_MAX 256
-static XPLMDataRef st_telemetry_refs[6] = {NULL};
-static const char *st_telemetry_names[6] = {
+static XPLMDataRef st_telemetry_refs[8] = {NULL};
+static const char *st_telemetry_names[8] = {
     "seatraffic/ships/latitude", "seatraffic/ships/longitude",
     "seatraffic/ships/heading_deg", "seatraffic/ships/speed_mps",
     "seatraffic/ships/ship_kind",
-    "seatraffic/ships/runtime_id"
+    "seatraffic/ships/runtime_id",
+    "seatraffic/ships/length_m", "seatraffic/ships/beam_m"
 };
 
 /*
@@ -186,7 +210,7 @@ static inline float st_vessel_speed_mps(
 
 
 /*
- * SeaTraffic v3.0 - kartingkid:
+ * Stage 57A.5:
  *
  * Actual vessel speed, independent of the
  * configured cruising speed.
@@ -281,11 +305,21 @@ static inline float st_vessel_semilen_m(
     return a->ship ? a->ship->semilen : 0.0f;
 }
 
+static float distanceto(loc_t a, loc_t b);
+static int st_track_visible(const active_route_t *a)
+{
+    loc_t pos = {(float)a->loc.lat, (float)a->loc.lon};
+    return !st_tracking_km || (isfinite(pos.lat) && isfinite(pos.lon) && distanceto(st_tracking_origin,pos) <= st_tracking_km*1000.f);
+}
 static int st_telemetry_count(void *refcon)
 {
     (void)refcon;
     if (!plugin_enabled || !done_init || ships_suspended) return 0;
-    return active_n < ST_TELEMETRY_MAX ? active_n : ST_TELEMETRY_MAX;
+    if (!st_tracking_km) return active_n < ST_TELEMETRY_MAX ? active_n : ST_TELEMETRY_MAX;
+    int n=0;
+    for (active_route_t *a=active_routes; a && n<ST_TELEMETRY_MAX; a=a->next)
+        if (st_track_visible(a)) ++n;
+    return n;
 }
 static int st_telemetry_array(void *refcon, float *values, int offset, int max)
 {
@@ -294,9 +328,10 @@ static int st_telemetry_array(void *refcon, float *values, int offset, int max)
     active_route_t *a;
     if (!values) return count;
     if (offset < 0 || max <= 0 || offset >= count) return 0;
-    for (a = active_routes; a && index < count && written < max; a = a->next, ++index)
+    for (a = active_routes; a && index < count && written < max; a = a->next)
     {
-        if (index < offset) continue;
+        if (!st_track_visible(a)) continue;
+        if (index++ < offset) continue;
         switch (field)
         {
             case 0: values[written] = (float)a->loc.lat; break;
@@ -305,6 +340,16 @@ static int st_telemetry_array(void *refcon, float *values, int offset, int max)
             case 3: values[written] = st_vessel_actual_speed_mps(a); break;
             case 4: values[written] = (float)(a->route ? a->route->ship_kind + 1 : 0); break;
             case 5: values[written] = (float)a->runtime_id; break;
+            case 6: {
+                float length = 2.f * st_vessel_semilen_m(a);
+                values[written] = isfinite(length) && length > 0.f ? length : 0.f;
+                break;
+            }
+            case 7: {
+                float beam = a->vessel ? (float)a->vessel->beam_m : 0.f;
+                values[written] = isfinite(beam) && beam > 0.f ? beam : 0.f;
+                break;
+            }
             default: values[written] = 0.f; break;
         }
         ++written;
@@ -374,7 +419,9 @@ static int st_telemetry_identity(
 
     for (a = active_routes;
          a && index < count;
-         a = a->next, ++index) {
+         a = a->next) {
+        if (!st_track_visible(a)) continue;
+        ++index;
 
         char catalogue[64];
         char name[128];
@@ -444,7 +491,7 @@ static int st_telemetry_identity(
 static void st_register_telemetry(void)
 {
     int i;
-    for (i = 0; i < 6; ++i)
+    for (i = 0; i < 8; ++i)
         if (!st_telemetry_refs[i])
             st_telemetry_refs[i] = XPLMRegisterDataAccessor(
                 st_telemetry_names[i], xplmType_FloatArray, 0,
@@ -468,7 +515,7 @@ static void st_register_telemetry(void)
     if (st_telemetry_identity_ref)
         XPLMDebugString(
             "SeaTraffic: Stage 54E.2 ship telemetry registered "
-            "(6 numeric + 1 identity datarefs)\n"
+            "(8 numeric + 1 identity datarefs)\n"
         );
     else
         XPLMDebugString(
@@ -486,7 +533,7 @@ static void st_unregister_telemetry(void)
 
         st_telemetry_identity_ref = NULL;
     }
-    for (i = 0; i < 6; ++i)
+    for (i = 0; i < 8; ++i)
         if (st_telemetry_refs[i])
         {
             XPLMUnregisterDataAccessor(st_telemetry_refs[i]);
@@ -546,16 +593,31 @@ static void draw_marking_labels(XPLMMapLayerID        layerID,
 static void will_be_deleted(    XPLMMapLayerID        layerID,
                                 void                * inRefcon);
 
-static inline int inrange(tile_t tile, loc_t loc)
+static float distanceto(loc_t a, loc_t b);
+static inline int st_local_tile(tile_t tile, loc_t loc)
 {
     return ((abs(tile.south - (int) floorf(loc.lat)) <= TILE_RANGE) &&
             (abs(tile.west  - (int) floorf(loc.lon)) <= TILE_RANGE));
 }
 
 
+static inline int inrange(tile_t tile, loc_t loc)
+{
+    if (!st_tracking_km) return st_local_tile(tile, loc);
+    return distanceto(st_tracking_origin, loc) <= st_tracking_km * 1000.f;
+}
+
+static int st_route_in_coverage(route_t *r, int local)
+{
+    if (!r || !r->path) return 0;
+    for (int k=0; k<r->pathlen; ++k)
+        if (local ? st_local_tile(current_tile, r->path[k]) && inrange(current_tile, r->path[k]) : inrange(current_tile, r->path[k])) return 1;
+    return 0;
+}
+
 static inline int indrawrange(float xdist, float ydist)
 {
-    return (xdist*xdist + ydist*ydist <= DRAW_DISTANCE*DRAW_DISTANCE);
+    return (xdist*xdist + ydist*ydist <= st_draw_distance*st_draw_distance);
 }
 
 //static inline int inreflectrange(float xdist, float ydist)
@@ -565,7 +627,8 @@ static inline int indrawrange(float xdist, float ydist)
 
 static inline int inwakerange(float xdist, float ydist)
 {
-    return (xdist*xdist + ydist*ydist <= DRAW_WAKE*DRAW_WAKE);
+    float limit = fminf(DRAW_WAKE, st_draw_distance);
+    return (xdist*xdist + ydist*ydist <= limit*limit);
 }
 
 
@@ -1199,7 +1262,7 @@ static void st_wake_trails_update(float now, float view_x, float view_z)
         }
 
         /*
-         * SeaTraffic v3.0 - kartingkid:
+         * Stage 57A.5b:
          *
          * Attached wakes depend on instantaneous
          * vessel speed and rendering eligibility.
@@ -1281,7 +1344,7 @@ static void st_wake_trails_update(float now, float view_x, float view_z)
         if (!st_vessel_wake_enabled(a)) continue;
 
         /*
-         * SeaTraffic v3.0 - kartingkid:
+         * Stage 57A.5b:
          * Do not generate new wakes below the
          * minimum instantaneous vessel speed.
          *
@@ -1481,13 +1544,14 @@ static float distanceto(loc_t a, loc_t b)
     float slat=sinf((b.lat-a.lat) * (float) (M_PI/360));
     float slon=sinf((b.lon-a.lon) * (float) (M_PI/360));
     float aa=slat*slat + cosf(a.lat * (float) (M_PI/180)) * cosf(b.lat * (float) (M_PI/180)) * slon*slon;
+    aa = fmaxf(0.f, fminf(1.f, aa));
     return RADIUS*2 * atan2f(sqrtf(aa), sqrtf(1-aa));
 }
 
 
 
 /*
- * SeaTraffic v3.0 - kartingkid:
+ * Stage 57A:
  * Prepare cumulative geographic waypoint distances.
  *
  * Only routes with explicit acceleration or
@@ -1972,7 +2036,8 @@ static void recalc(void)
 {
     int active_i, i, j;
     int candidate_n=0;
-    route_list_t *candidates=NULL;
+    route_list_t *candidates=NULL, *local_candidates=NULL;
+    int local_n=0, local_active=0;
     active_route_t *a;
 
     need_recalc=0;
@@ -1982,7 +2047,7 @@ static void recalc(void)
     a=active_routes;
     while (active_i < active_n && a != NULL)
     {
-        if (!inrange(current_tile, a->route->path[a->last_node]))
+        if (st_tracking_km ? !st_track_visible(a) : !inrange(current_tile, a->route->path[a->last_node]))
         {
             active_route_pop(&active_routes, active_i);			/* retire out-of-range route */
             a=active_route_get(active_routes, active_i);		/* get pointer to next item */
@@ -1990,11 +2055,23 @@ static void recalc(void)
         }
         else
         {
+            if (st_tracking_km && st_local_tile(current_tile, (loc_t){(float)a->loc.lat,(float)a->loc.lon})) local_active++;
             a=a->next;
             active_i++;
         }
     }
 
+    /* Reserve capacity for local traffic as the aircraft moves. */
+    if (st_tracking_km) {
+        active_i=0; a=active_routes;
+        while (a && active_n-local_active > ST_TELEMETRY_MAX-ACTIVE_DEFAULT) {
+            if (!st_local_tile(current_tile,(loc_t){(float)a->loc.lat,(float)a->loc.lon})) {
+                active_route_pop(&active_routes,active_i); --active_n;
+                a=active_route_get(active_routes,active_i);
+            } else { a=a->next; ++active_i; }
+        }
+    }
+    st_trails_sync();
     /* Or if rendering options have changed */
     while (active_n > active_max)
     {
@@ -2005,33 +2082,41 @@ static void recalc(void)
     if (active_n >= active_max) { return; }	/* We have enough routes */
 
     /* Locate candidate routes */
-    for (i=current_tile.south-TILE_RANGE; i<=current_tile.south+TILE_RANGE; i++)
-        for (j=current_tile.west-TILE_RANGE; j<=current_tile.west+TILE_RANGE; j++)
+    int lat_span = st_tracking_km ? (int)ceil(st_tracking_km / 110.0) + 1 : TILE_RANGE;
+    double edge = fmin(90.0, fabs(st_tracking_origin.lat) + lat_span);
+    int lon_span = st_tracking_km ? (int)fmin(180.0, ceil(st_tracking_km / (110.0 * fmax(0.001, cos(edge*M_PI/180.0)))) + 1) : TILE_RANGE;
+    for (i=current_tile.south-lat_span; i<=current_tile.south+lat_span; i++)
+        for (j=current_tile.west-lon_span; j<=current_tile.west+lon_span; j++)
         {
-            route_list_t *route_list=getroutesbytile(i,j);
+            int west = st_tracking_km ? ((j+540)%360)-180 : j;
+            route_list_t *route_list=getroutesbytile(i,west);
             while (route_list)
             {
                 /* Check it's neither already active nor already a candidate from an adjacent tile */
                 if (!active_route_get_byroute(active_routes, route_list->route) &&
                     !route_list_get_byroute(candidates, route_list->route) &&
-                    route_list_add(&candidates, route_list->route))
+                    !route_list_get_byroute(local_candidates, route_list->route))
                 {
-                    candidate_n++;
+                    if (st_tracking_km && st_route_in_coverage(route_list->route, 1)) {
+                        if (route_list_add(&local_candidates, route_list->route)) local_n++;
+                    } else if ((!st_tracking_km || st_route_in_coverage(route_list->route, 0)) &&
+                               route_list_add(&candidates, route_list->route)) candidate_n++;
                 }
                 route_list=route_list->next;
             }
         }
 
     /* Pick new active routes from candidates */
-    if (candidate_n)
+    if (candidate_n || local_n)
     {
         float now=XPLMGetDataf(ref_monotonic);
 
-        while ((active_n < active_max) && candidate_n)
+        while ((active_n < active_max) && (local_n || (candidate_n && (!st_tracking_km || active_n-local_active < ST_TELEMETRY_MAX-ACTIVE_DEFAULT))))
         {
             int obj_n;
             ship_models_t *models;
-            route_t *newroute = route_list_pop(&candidates, rand() % candidate_n);
+            int prefer_local = local_n > 0;
+            route_t *newroute = prefer_local ? route_list_pop(&local_candidates, rand() % local_n) : route_list_pop(&candidates, rand() % candidate_n);
 
             if (!newroute)
             {
@@ -2039,7 +2124,7 @@ static void recalc(void)
                 break;
             }
 
-            candidate_n--;
+            if (prefer_local) local_n--; else candidate_n--;
 
             if (!newroute->path ||
                 newroute->pathlen < 2 ||
@@ -2262,8 +2347,8 @@ static void recalc(void)
             }
 
             a->altmsl = 0;
-            a->ref_probe=XPLMCreateProbe(xplm_ProbeY);
-            if (!a->ref_probe)
+            a->ref_probe=st_tracking_km ? NULL : XPLMCreateProbe(xplm_ProbeY);
+            if (!st_tracking_km && !a->ref_probe)
             {
                 XPLMDebugString("SeaTraffic: Unable to create terrain probe\n");
                 active_route_pop(&active_routes, 0);
@@ -2273,15 +2358,16 @@ static void recalc(void)
             a->drawinfo.structSize=sizeof(XPLMDrawInfo_t);
             a->drawinfo.pitch=a->drawinfo.roll=0;
 
+#define ST_START_RANGE(tile, loc) (inrange(tile, loc) && (!prefer_local || st_local_tile(tile, loc)))
             /* Find a starting node */
-            if (inrange(current_tile, newroute->path[0]) && !tooclose(active_routes->next, newroute->path[0], SHIP_SPACING * st_vessel_semilen_m(a)))
+            if (ST_START_RANGE(current_tile, newroute->path[0]) && !tooclose(active_routes->next, newroute->path[0], SHIP_SPACING * st_vessel_semilen_m(a)))
             {
                 /* Start of path */
                 a->direction=1;
                 a->last_node=0;
                 a->last_time=now-(st_vessel_semilen_m(a)/st_vessel_speed_mps(a));	/* Move ship away from the dock */
             }
-            else if (inrange(current_tile, newroute->path[newroute->pathlen-1]) && !tooclose(active_routes->next, newroute->path[newroute->pathlen-1], SHIP_SPACING * st_vessel_semilen_m(a)))
+            else if (ST_START_RANGE(current_tile, newroute->path[newroute->pathlen-1]) && !tooclose(active_routes->next, newroute->path[newroute->pathlen-1], SHIP_SPACING * st_vessel_semilen_m(a)))
             {
                 /* End of path */
                 a->direction=-1;
@@ -2292,7 +2378,7 @@ static void recalc(void)
             {
                 a->direction=0;
                 for (i=1; i<newroute->pathlen-1; i++)
-                    if (inrange(current_tile, newroute->path[i]) && !tooclose(active_routes->next, newroute->path[i], SHIP_SPACING * st_vessel_semilen_m(a)))
+                    if (ST_START_RANGE(current_tile, newroute->path[i]) && !tooclose(active_routes->next, newroute->path[i], SHIP_SPACING * st_vessel_semilen_m(a)))
                     {
                         /* First node in range */
                         a->direction=1;
@@ -2304,13 +2390,13 @@ static void recalc(void)
                 {
                     /* Found nothing suitable! Look again, and just shove the ship along its path */
                     a->last_time = now - (SHIP_SPACING * st_vessel_semilen_m(a) / st_vessel_speed_mps(a));
-                    if (inrange(current_tile, newroute->path[0]))
+                    if (ST_START_RANGE(current_tile, newroute->path[0]))
                     {
                         /* Start of path */
                         a->direction=1;
                         a->last_node=0;
                     }
-                    else if (inrange(current_tile, newroute->path[newroute->pathlen-1]))
+                    else if (ST_START_RANGE(current_tile, newroute->path[newroute->pathlen-1]))
                     {
                         /* End of path */
                         a->direction=-1;
@@ -2319,7 +2405,7 @@ static void recalc(void)
                     else
                     {
                         for (i=1; i<newroute->pathlen-1; i++)
-                            if (inrange(current_tile, newroute->path[i]))
+                            if (ST_START_RANGE(current_tile, newroute->path[i]))
                             {
                                 /* First node in range */
                                 a->direction=1;
@@ -2330,6 +2416,7 @@ static void recalc(void)
                 }
             }
 
+#undef ST_START_RANGE
             /* Validate route position before accessing the next waypoint */
             if (a->direction != 1 && a->direction != -1)
             {
@@ -2418,7 +2505,7 @@ static void recalc(void)
             }
 
             /*
-             * SeaTraffic v3.0 - kartingkid:
+             * Stage 57A.4a:
              * Prepare journey geometry without changing
              * the existing movement engine yet.
              */
@@ -2439,7 +2526,8 @@ static void recalc(void)
             a->new_node=1;		/* Tell drawships() to calculate state */
             a->next_time = a->last_time + distanceto(newroute->path[a->last_node], newroute->path[a->last_node+a->direction]) / st_vessel_speed_mps(a);
 
-            if (a->object_ref && *a->object_ref)
+            if (prefer_local) local_active++;
+            if (!st_tracking_km && a->object_ref && *a->object_ref)
                 a->instance_ref_ship = XPLMCreateInstance(*a->object_ref, drefs);
 
             // nst0022 2.2 begin
@@ -2449,12 +2537,13 @@ static void recalc(void)
         //active_route_sort(&active_routes, active_n); // Sort active routes by object name for more efficient drawing // nst0022 2.3
     }
     route_list_free(&candidates);
+    route_list_free(&local_candidates);
 }
 
 
 
 /*
- * SeaTraffic v3.0 - kartingkid:
+ * Stage 57A:
  * Initialise the journey clock from the vessel's
  * selected activation waypoint.
  *
@@ -3123,7 +3212,7 @@ static void st_heading_smooth(active_route_t *a, double now)
     a->drawinfo.heading = a->heading_displayed;
 }
 
-/* SeaTraffic v3.0 - kartingkid: fixed berth-frame offsets, blended in time.
+/* Stage 57A.7d.1: fixed berth-frame offsets, blended in time.
  * Reconstruct the exact unshifted terminal position during waiting. */
 static void st_berth_vector(const st_route_terminal_t *b, double weight,
                             double *north, double *east)
@@ -3197,6 +3286,13 @@ static int drawupdate(void)
     /* If we've shifted tile (which can happen without an airport or scenery re-load) then recalculate active routes */
     new_tile.south=(int) floor(XPLMGetDatad(ref_plane_lat));
     new_tile.west=(int) floor(XPLMGetDatad(ref_plane_lon));
+    st_tracking_origin.lat = (float)XPLMGetDatad(ref_plane_lat);
+    st_tracking_origin.lon = (float)XPLMGetDatad(ref_plane_lon);
+    now = XPLMGetDataf(ref_monotonic);
+    if (st_tracking_km && now >= st_next_coverage_refresh) {
+        st_next_coverage_refresh = now + 30.f;
+        need_recalc = 1;
+    }
     if (need_recalc || (new_tile.south!=current_tile.south) || (new_tile.west!=current_tile.west))
     {
         current_tile.south=new_tile.south;
@@ -3247,7 +3343,7 @@ static int drawupdate(void)
         }
 
         /*
-         * SeaTraffic v3.0 - kartingkid:
+         * Stage 57A:
          * Configured vessels use journey-wide motion.
          * All other vessels retain legacy movement.
          */
@@ -3295,7 +3391,7 @@ static int drawupdate(void)
                     st_berth_position(a, now, berth);
             }
 
-            if (!inrange(
+            if (!st_tracking_km && !inrange(
                     current_tile,
                     route->path[a->last_node]))
             {
@@ -3347,7 +3443,7 @@ static int drawupdate(void)
                     /* Arrive at the next waypoint. */
                     a->last_node += a->direction;
 
-                    if (!inrange(current_tile, route->path[a->last_node]))
+                    if (!st_tracking_km && !inrange(current_tile, route->path[a->last_node]))
                     {
                         /* Route has moved outside the active area. */
                         if (a->instance_ref_ship)
@@ -3467,8 +3563,18 @@ static int drawupdate(void)
             }
         }
 
+        /* Distant tracks retain their journey state but need no terrain probe. */
+        if (st_tracking_km) {
+            XPLMWorldToLocal(a->loc.lat, a->loc.lon, 0.0, &x, &y, &z);
+            if (!indrawrange((float)x-XPLMGetDataf(ref_view_x), (float)z-XPLMGetDataf(ref_view_z))) {
+                if (a->ref_probe) { XPLMDestroyProbe(a->ref_probe); a->ref_probe=NULL; }
+                a->drawinfo.x=x; a->drawinfo.y=y; a->drawinfo.z=z;
+                a->new_node=0; a=a->next; active_i++; continue;
+            }
+            if (!a->ref_probe) { a->ref_probe=XPLMCreateProbe(xplm_ProbeY); if (a->ref_probe) a->new_node=1; }
+        }
         /* Update altitiude at same time as heading */
-        if (do_hdg_update || a->new_node)				/* New node implies altitude update needed */
+        if (a->ref_probe && (do_hdg_update || a->new_node)) /* New node implies altitude update needed */
         {
             /* Not all routes are at sea level, so need a way of determining altitude but without probing every cycle.
              * Should probably probe twice - http://forums.x-plane.org/index.php?showtopic=38688&st=20#entry566469 */
@@ -3566,6 +3672,10 @@ float	drawships(float  in_elapsed_since_last_call,                // nst0022
     {
         for (a=active_routes; a; a=a->next)
         {
+            if (!indrawrange(a->drawinfo.x - view_x, a->drawinfo.z - view_z)) {
+                if (a->instance_ref_ship) { XPLMDestroyInstance(a->instance_ref_ship); a->instance_ref_ship=NULL; }
+                continue;
+            }
             if (a->object_ref && *a->object_ref && !a->instance_ref_ship)
                 a->instance_ref_ship = XPLMCreateInstance(*a->object_ref, drefs);
 
@@ -5300,11 +5410,11 @@ static void resume_ships(void)
             a->heading_update_time += elapsed;
         a->next_time += elapsed;
 
-        /* SeaTraffic v3.0 - kartingkid: preserve journey progress. */
+        /* Stage 57A: preserve journey progress. */
         if (a->journey_profile.valid)
             a->journey_start_time += elapsed;
-        a->ref_probe = XPLMCreateProbe(xplm_ProbeY);
-        if (a->object_ref && *a->object_ref)
+        a->ref_probe = st_tracking_km ? NULL : XPLMCreateProbe(xplm_ProbeY);
+        if (!st_tracking_km && a->object_ref && *a->object_ref)
             a->instance_ref_ship = XPLMCreateInstance(*a->object_ref, drefs);
         a->set_pos_once_wake = 0;
     }
@@ -5494,6 +5604,7 @@ PLUGIN_API void XPluginReceiveMessage(XPLMPluginID inFrom, long inMessage, void 
         XPLMAppendMenuItem(my_menu_id, "Map: draw labels", (void *)menu_index_item3, 0);
         XPLMAppendMenuItem(my_menu_id, "Show wakes", (void *)menu_index_wakes, 0);
         get_prefs();
+        st_load_visibility();
 
         st_label_menu_create();
 

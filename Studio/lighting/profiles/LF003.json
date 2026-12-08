@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "profile_id": "LF003",
+  "family": "Container A",
+  "status": "PROVISIONAL",
+  "geometry_sha256": "0a9a874238c24d5e0ef85f1f619a69f22be5851769f5f505db5a028615759ac9",
+  "fingerprint_method": "OBJ8-VT-IDX-TRIS-v1",
+  "defaults": {
+    "port": [
+      -15.960908586297021,
+      11.80105538121334,
+      99.8019801980198
+    ],
+    "starboard": [
+      15.960908586297021,
+      11.80105538121334,
+      99.8019801980198
+    ],
+    "forward_masthead": [
+      0.0,
+      19.88468493428672,
+      14.675927084306904
+    ],
+    "aft_masthead": [
+      0.0,
+      41.915271061050035,
+      153.1505547649174
+    ],
+    "stern": [
+      0.0,
+      11.80105538121334,
+      209.58415841584159
+    ],
+    "all_round_white": null
+  },
+  "optional_positions": {},
+  "reference_model": "Generic_container_OCEAN_ENTERPRISE.obj"
+}

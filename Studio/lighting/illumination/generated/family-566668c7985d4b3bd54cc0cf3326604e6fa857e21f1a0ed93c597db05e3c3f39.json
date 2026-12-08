@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "family": "566668c7985d4b3bd54cc0cf3326604e6fa857e21f1a0ed93c597db05e3c3f39",
+  "size": [
+    1024,
+    1024
+  ],
+  "mask_sha256": "582a34ca89dea1ad0059d0e4bcb7285f3f5e07e73213fab8c16e29111217d2de",
+  "reference": "LNG_Blue_lng_GAS_ENERGY.obj"
+}

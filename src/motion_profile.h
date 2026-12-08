@@ -2,7 +2,7 @@
 #define ST_MOTION_PROFILE_H
 
 /*
- * SeaTraffic SeaTraffic v3.0 - kartingkid
+ * SeaTraffic Stage 57A
  *
  * Independent journey motion calculations.
  *

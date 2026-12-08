@@ -86,6 +86,7 @@ class Editor:
         self.selected=None; self.drag=False; self.edit_gesture=False; self.unlock=None; self.show=tk.BooleanVar(value=True); self.info=tk.StringVar(); self.mode=tk.StringVar(value='OSM')
         bar=ttk.Frame(self.win,padding=5); bar.pack(fill='x')
         for label,fn in [('Undo',lambda:self.history()),('Redo',lambda:self.history(True)),('Delete waypoint',self.delete),('Move protected point',self.arm),('Save locally',self.save),('Save & simulate',lambda:self.save(True)),('Cancel',self.cancel)]: ttk.Button(bar,text=label,command=fn).pack(side='left')
+        ttk.Button(bar,text='Help',command=lambda: __import__('seatraffic_help').open_help(self.win,25)).pack(side='left')
         ttk.Checkbutton(bar,text='Original route',variable=self.show,command=self.render).pack(side='left')
         ttk.Label(self.win,textvariable=self.info,padding=5).pack(fill='x')
         self.m=map_class(self.win,corner_radius=0); self.m.pack(fill='both',expand=True); self.m.set_tile_server(osm,max_zoom=18)

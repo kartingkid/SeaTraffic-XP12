@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "profile_id": "LF004",
+  "family": "RoPax",
+  "status": "PROVISIONAL",
+  "fingerprint_method": "OBJ8-VT-IDX-TRIS-v1",
+  "geometry_sha256": "112e4ea33470d42e9943ca966cc53c44793531705274d7a506630f4f1e020519",
+  "defaults": {
+    "port": [
+      -14.7,
+      14.6,
+      94.0
+    ],
+    "starboard": [
+      14.7,
+      14.6,
+      94.0
+    ],
+    "forward_masthead": [
+      0.0,
+      15.7,
+      17.6
+    ],
+    "aft_masthead": [
+      0.0,
+      29.97,
+      55.55
+    ],
+    "stern": [
+      0.0,
+      8.41,
+      180.1
+    ],
+    "all_round_white": null
+  },
+  "optional_positions": {
+    "all_round_white": [
+      0.0,
+      19.04,
+      108.97
+    ]
+  }
+}

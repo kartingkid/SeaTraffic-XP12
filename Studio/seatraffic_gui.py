@@ -401,7 +401,7 @@ class ShipBuilderDialog(tk.Toplevel):
         lg = ttk.Frame(left)
         ttk.Combobox(lg, textvariable=self.v['logo'], values=['none', 'star7', 'text'], state='readonly', width=7).pack(side='left')
         ttk.Entry(lg, textvariable=self.v['logo_text'], width=14).pack(side='left', padx=6)
-        ttk.Label(lg, text='(funnel logo: star7 = seven-point star, text = letters)', style='Muted.TLabel').pack(side='left')
+        ttk.Label(lg, text='(funnel logo: star7 = Maersk-style star, text = letters)', style='Muted.TLabel').pack(side='left')
         row('Funnel logo', lg)
         self.cont_entry = ttk.Entry(left, textvariable=self.v['containers'], width=32)
         row('Container colours', self.cont_entry)
@@ -452,7 +452,7 @@ class ShipBuilderDialog(tk.Toplevel):
         self.v['logo'].set(liv.logo)
         self.v['logo_text'].set(liv.logo_text)
         self.v['containers'].set(', '.join(liv.containers))
-        self.v['length'].set(str(int(liv.default_length or self.sg.KINDS[self.kind()]['length'])))   # e.g. the ocean liner is 345 m
+        self.v['length'].set(str(int(liv.default_length or self.sg.KINDS[self.kind()]['length'])))   # e.g. the Queen Mary 2 is 345 m
         self.v['origin'].set('bow (like the Damen models)')
         for k, _ in self.COLOUR_FIELDS:
             self.set_colour(k, getattr(liv, k))
@@ -1178,9 +1178,8 @@ class VesselTab(ttk.Frame):
         self.sync_route()
 
     def add_vessel(self):
-        files = filedialog.askopenfilenames(parent=self, title='Add vessel models (.obj) - you can select several',
-                                            initialdir=self.settings.get('last_vessel_dir') or os.path.expanduser('~'),
-                                            filetypes=[('X-Plane objects', '*.obj'), ('All files', '*.*')])
+        from seatraffic_vessel_picker import choose_models
+        files = choose_models(self, initialdir=self.settings.get('last_vessel_dir') or ws.ROOT / 'ships')
         if not files:
             return
         files = [p for p in files if not core.is_wake_resource(p)]
@@ -1446,41 +1445,69 @@ class App(tk.Tk):
     # -- UI construction -------------------------------------------------------------------------------------
     def build_menu(self):
         m = tk.Menu(self)
-        f = tk.Menu(m, tearoff=0)
-        f.add_command(label='Regional manager...', command=self.region_dialog)
-        f.add_command(label='Open routes.txt...', accelerator='Ctrl+O', command=self.cmd_open)
-        f.add_command(label='Save', accelerator='Ctrl+S', command=self.cmd_save)
-        f.add_command(label='Save As...', accelerator='Ctrl+Shift+S', command=lambda: self.cmd_save(True))
-        f.add_separator()
-        f.add_command(label='Import TXT / KMZ / KML...', accelerator='Ctrl+I', command=self.cmd_import)
-        f.add_command(label='Export TXT / KMZ / KML...', accelerator='Ctrl+E', command=self.cmd_export)
-        f.add_command(label='Deploy / Install...', command=self.deploy_workspace)
-        f.add_command(label='XP deployment history / Recovery...', command=lambda: dep.restore_dialog(self))
-        f.add_command(label='Import vessel resources...', command=self.import_vessel_resources)
-        f.add_command(label='Vessel catalogue...', command=lambda: dep.catalogue(self))
-        f.add_command(label='Import plugin workspace...', command=self.import_workspace)
-        f.add_command(label='Validate plugin configuration...', command=self.cmd_validate_config)
-        f.add_command(label='Open in Google Earth', command=self.cmd_google_earth)
-        f.add_separator()
-        f.add_command(label='Quit', command=self.on_close)
-        m.add_cascade(label='File', menu=f)
-        r = tk.Menu(m, tearoff=0)
-        r.add_command(label='Build from OpenStreetMap...', command=self.cmd_osm)
-        r.add_command(label='Add shipping lanes (cargo / tanker / cruise)...', command=self.cmd_lanes)
-        r.add_command(label='Draw a new route', command=self.start_draw)
-        r.add_separator()
-        r.add_command(label='Terminal at waypoint...', command=self.edit_terminal)
-        r.add_command(label='Vessel assignments...', command=self.edit_assignments)
-        r.add_command(label='Route settings...', command=self.edit_route_settings)
-        r.add_command(label='Edit selected...', command=self.cmd_edit)
-        r.add_command(label='Edit waypoints...', command=self.edit_waypoints)
-        r.add_command(label='Reverse direction', command=self.cmd_reverse)
-        r.add_command(label='Delete selected', accelerator='Del', command=self.cmd_delete)
-        r.add_command(label='Select all shown', accelerator='Ctrl+A', command=self.select_all)
-        m.add_cascade(label='Routes', menu=r)
-        h = tk.Menu(m, tearoff=0)
-        h.add_command(label='About / data sources', command=self.cmd_about)
-        m.add_cascade(label='Help', menu=h)
+        menu = tk.Menu(m, tearoff=0)
+        menu.add_command(label='New Workspace...', accelerator='Ctrl+N', command=self.new_workspace)
+        menu.add_command(label='Open Workspace...', command=self.region_dialog)
+        menu.add_command(label='Open routes.txt...', accelerator='Ctrl+O', command=self.cmd_open)
+        menu.add_command(label='Save', accelerator='Ctrl+S', command=self.cmd_save)
+        menu.add_command(label='Save As...', accelerator='Ctrl+Shift+S', command=lambda: self.cmd_save(True))
+        menu.add_separator()
+        menu.add_command(label='Quit', command=self.on_close)
+        m.add_cascade(label='File', menu=menu)
+        menu = tk.Menu(m, tearoff=0)
+        menu.add_command(label='Regional manager...', command=self.region_dialog)
+        m.add_cascade(label='Regions', menu=menu)
+        menu = tk.Menu(m, tearoff=0)
+        menu.add_command(label='Build from OpenStreetMap...', command=self.cmd_osm)
+        menu.add_command(label='Add shipping lanes (cargo / tanker / cruise)...', command=self.cmd_lanes)
+        menu.add_command(label='Draw a new route', command=self.start_draw)
+        menu.add_separator()
+        menu.add_command(label='Edit selected...', command=self.cmd_edit)
+        menu.add_command(label='Edit waypoints...', command=self.edit_waypoints)
+        menu.add_command(label='Terminal at waypoint...', command=self.edit_terminal)
+        menu.add_command(label='Vessel assignments...', command=self.edit_assignments)
+        menu.add_command(label='Route settings...', command=self.edit_route_settings)
+        menu.add_command(label='Reverse direction', command=self.cmd_reverse)
+        menu.add_separator()
+        menu.add_command(label='Select all shown', accelerator='Ctrl+A', command=self.select_all)
+        menu.add_command(label='Delete selected', accelerator='Del', command=self.cmd_delete)
+        m.add_cascade(label='Routes', menu=menu)
+        menu = tk.Menu(m, tearoff=0)
+        menu.add_command(label='Vessel catalogue...', command=lambda: dep.catalogue(self))
+        menu.add_command(label='Import new vessel models...', command=self.import_new_vessel_models)
+        menu.add_command(label='Import plugin vessel resources...', command=self.import_vessel_resources)
+        menu.add_separator()
+        menu.add_command(label='Vessel Lighting Manager...', command=self.edit_lighting)
+        m.add_cascade(label='Vessels', menu=menu)
+        menu = tk.Menu(m, tearoff=0)
+        menu.add_command(label='Import TXT / KMZ / KML...', accelerator='Ctrl+I', command=self.cmd_import)
+        menu.add_command(label='Export TXT / KMZ / KML...', accelerator='Ctrl+E', command=self.cmd_export)
+        menu.add_separator()
+        menu.add_command(label='Import plugin workspace...', command=self.import_workspace)
+        menu.add_command(label='Open in Google Earth', command=self.cmd_google_earth)
+        m.add_cascade(label='Import / Export', menu=menu)
+        menu = tk.Menu(m, tearoff=0)
+        menu.add_command(label='Validate plugin configuration...', command=self.cmd_validate_config)
+        menu.add_command(label='Deploy / Install workspace...', command=self.deploy_workspace)
+        menu.add_command(label='Deploy vessel resources only...', command=self.deploy_vessels)
+        menu.add_command(label='Deploy route configuration only...', command=self.deploy_routes)
+        menu.add_command(label='Visibility and tracking settings...', command=self.edit_visibility)
+        menu.add_separator()
+        menu.add_command(label='XP deployment history / Recovery...', command=lambda: dep.restore_dialog(self))
+        m.add_cascade(label='Deployment', menu=menu)
+        menu = tk.Menu(m, tearoff=0)
+        from seatraffic_help import open_help, TOPICS
+        menu.add_command(label='Quick Start Guide', command=lambda: open_help(self, 5))
+        menu.add_command(label='Complete User and Technical Manual', command=lambda: open_help(self))
+        topics = tk.Menu(menu, tearoff=0)
+        for label, page in TOPICS:
+            topics.add_command(label=label, command=lambda n=page: open_help(self, n))
+        menu.add_cascade(label='Configuration Help', menu=topics)
+        menu.add_command(label='Default Settings Reference', command=lambda: open_help(self, 53))
+        menu.add_command(label='Troubleshooting', command=lambda: open_help(self, 54))
+        menu.add_separator()
+        menu.add_command(label='About / data sources', command=self.cmd_about)
+        m.add_cascade(label='Help', menu=menu)
         self.config(menu=m)
 
     def build_header(self):
@@ -1713,6 +1740,7 @@ class App(tk.Tk):
         ttk.Label(line, textvariable=self.count_var, style='Muted.TLabel').pack(side='right')
 
     def bind_shortcuts(self):
+        self.bind('<Control-n>', lambda e: self.new_workspace())
         self.bind('<Control-o>', lambda e: self.cmd_open())
         self.bind('<Control-s>', lambda e: self.cmd_save())
         self.bind('<Control-S>', lambda e: self.cmd_save(True))
@@ -2541,6 +2569,10 @@ class App(tk.Tk):
             'Destination:\n{destination}\n\nBackup:\n{backup}'.format(destination=destination, **result),
             parent=self)
 
+    def import_new_vessel_models(self):
+        import seatraffic_model_import
+        seatraffic_model_import.open_import(self)
+
     def import_vessel_resources(self):
         folder = filedialog.askdirectory(parent=self, title='Installed plugin resource folder')
         if not folder: return
@@ -2575,6 +2607,45 @@ class App(tk.Tk):
             dep.assignments(self, sel[0], core.metadata(self.header, 'database_id'))
             self.vessel_tab.sync_route()
             self.nb.select(self.vessel_tab)
+
+    def edit_lighting(self):
+        import seatraffic_lighting
+        seatraffic_lighting.open_manager(self)
+
+    def deploy_vessels(self):
+        try:
+            folder = filedialog.askdirectory(parent=self, title='Select installed SeaTraffic plugin', initialdir=os.path.expanduser('~/X-Plane 12/Resources/plugins/SeaTraffic'))
+            if not folder: return
+            files = dep.vessel_plan(folder)
+            if not messagebox.askyesno(APP_NAME, 'Deploy vessel catalogue and %d source files (including catalogue), plus generated lighting assets, to:\n%s\n\nInstalled routes and route settings are preserved. Close X-Plane first. Existing affected files will be backed up.' % (len(files),folder), parent=self): return
+            backup = dep.deploy_vessels(folder)
+            messagebox.showinfo(APP_NAME, 'Vessel deployment verified. Backup: '+str(backup), parent=self)
+        except Exception as e: messagebox.showerror(APP_NAME, str(e), parent=self)
+
+    def edit_visibility(self):
+        import seatraffic_visibility
+        seatraffic_visibility.open_dialog(self)
+
+    def deploy_routes(self):
+        if self.draw_mode:
+            messagebox.showinfo(APP_NAME, 'Finish drawing before deployment.', parent=self); return
+        if self.dirty and not messagebox.askyesno(APP_NAME, 'Save the displayed workspace and deploy it?', parent=self): return
+        if not self.cmd_save(): return
+        try:
+            h, saved, warnings = core.read_routes_file(ws.ROOT/'routes.txt')
+            if warnings or core.metadata(h, 'database_id') != core.metadata(self.header, 'database_id') or [(r.route_id,r.name,r.type,r.points) for r in saved] != [(r.route_id,r.name,r.type,r.points) for r in self.routes]:
+                # Compare canonical serialisations as coordinates may be rounded on save.
+                if warnings or core.format_routes_txt(saved,h) != core.format_routes_txt(self.routes,self.header):
+                    raise ValueError('Displayed routes do not match saved workspace. Reload before deployment.')
+            folder = filedialog.askdirectory(parent=self, title='Select installed SeaTraffic plugin', initialdir=os.path.expanduser('~/X-Plane 12/Resources/plugins/SeaTraffic'))
+            if not folder: return
+            plan = dep.route_plan(folder)
+            changes = '\n'.join(name + (' (unchanged)' if dep.digest(Path(folder)/name)==checksum else ' (update)') for name,checksum in plan.items())
+            if not messagebox.askyesno(APP_NAME, 'Deploy route configuration only: '+regions.label()+'\nCurrently installed: '+dep.region_description(Path(folder))+'\nDestination: '+folder+'\n\n'+changes+'\n\nVessel catalogue, models, lighting, wakes and plugin binary are preserved. Close X-Plane first. Existing route files will be backed up.', parent=self): return
+            backup = dep.deploy_routes(folder, plan)
+            self.refresh_installed_region(folder)
+            messagebox.showinfo(APP_NAME, 'Deployment verified. Backup: '+str(backup), parent=self)
+        except Exception as e: messagebox.showerror(APP_NAME, str(e), parent=self)
 
     def deploy_workspace(self):
         if self.draw_mode:
@@ -2654,6 +2725,41 @@ class App(tk.Tk):
         finally:
             self.config(cursor='')
 
+    def new_workspace(self):
+        if self.draw_mode:
+            messagebox.showinfo(APP_NAME, 'Finish drawing before creating a workspace.', parent=self)
+            return
+        name = simpledialog.askstring(APP_NAME, 'Name for new empty workspace:', parent=self)
+        if not name or not name.strip():
+            return
+        name = name.strip()
+        try:
+            if name.casefold() in {n.strip().casefold() for n in regions.names().values()}:
+                raise ValueError('A saved region already has this name.')
+            if self.dirty:
+                if not messagebox.askokcancel(APP_NAME, 'Save current changes before creating the empty workspace?', parent=self):
+                    return
+                if not self.cmd_save():
+                    return
+            elif self.routes and not regions.active():
+                if not self.cmd_save():
+                    return
+            db = regions.create(name, [])
+            regions.switch(db)
+            self.q_var.set('')
+            self.type_var.set(ALL_TYPES)
+            self._overview_pending = None
+            for m in self.maps:
+                if m is not None:
+                    m.delete_all_path()
+                    m.delete_all_marker()
+                    m._studio_routes = []
+            if not self.load_path(str(ws.ROOT / 'routes.txt')):
+                raise RuntimeError('Workspace switched; restart Studio to reload it.')
+            self.status('Created empty workspace: ' + name)
+        except Exception as e:
+            messagebox.showerror(APP_NAME, str(e), parent=self)
+
     def region_dialog(self):
         if self.draw_mode:
             messagebox.showinfo(APP_NAME, 'Finish drawing before switching regions.', parent=self); return
@@ -2699,8 +2805,25 @@ class App(tk.Tk):
             if not p: return
             name = simpledialog.askstring(APP_NAME,'Region name:',parent=d)
             if name: regions.register(Path(p),name); refresh()
-        for text, fn in [('Name / register current',register_current),('Import saved region',import_region),('Open selected region',open_selected)]:
+        def delete_selected():
+            selected = tree.selection()
+            if len(selected) != 1:
+                messagebox.showinfo(APP_NAME, 'Select one region to delete.', parent=d); return
+            db = selected[0]
+            name = regions.names().get(db, db)
+            if db == regions.active():
+                raise ValueError('Open another region before deleting the active region.')
+            if len(regions.names()) <= 1:
+                raise ValueError('The last saved region cannot be deleted.')
+            if not messagebox.askyesno(APP_NAME,
+                    'Remove saved region "'+name+'"?\n\nA recoverable archive will be retained. Vessel resources and the deployed plugin will not change.', parent=d):
+                return
+            archive = regions.archive_region(db)
+            refresh()
+            messagebox.showinfo(APP_NAME, 'Region removed.\nRecovery archive:\n'+str(archive), parent=d)
+        for text, fn in [('Name / register current',register_current),('Import saved region',import_region),('Open selected region',open_selected),('Delete Region...',delete_selected)]:
             ttk.Button(body,text=text,command=lambda fn=fn:guard(fn)).pack(side='left',padx=3,pady=8)
+        ttk.Button(body,text='Help',command=lambda: __import__('seatraffic_help').open_help(d,17)).pack(side='left',padx=3)
         refresh()
 
     def cmd_open(self):

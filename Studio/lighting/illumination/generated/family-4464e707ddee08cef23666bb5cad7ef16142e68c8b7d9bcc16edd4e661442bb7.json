@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "family": "4464e707ddee08cef23666bb5cad7ef16142e68c8b7d9bcc16edd4e661442bb7",
+  "size": [
+    1024,
+    1024
+  ],
+  "mask_sha256": "f32cb9f7319c4aeb9804febb57d3c3e9a30f0291a543cc0ba4e2a4fa5bfc377e",
+  "reference": "Generic_container_OCEAN_TRADER.obj"
+}

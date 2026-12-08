@@ -209,7 +209,7 @@ typedef struct active_route_t
     /* Stage 56B: immutable route overrides, or NULL. */
     const struct st_route_settings *settings;
 
-    /* SeaTraffic v3.0 - kartingkid: independent journey motion state. */
+    /* Stage 57A: independent journey motion state. */
     double *journey_distances_m;
     double journey_length_m;
     double journey_clearance_m;
@@ -217,14 +217,14 @@ typedef struct active_route_t
     double journey_speed_mps;
     st_motion_profile_t journey_profile;
 
-    /* SeaTraffic v3.0 - kartingkid: multi-terminal journey state. */
+    /* Stage 57A.6f: multi-terminal journey state. */
     st_journey_leg_t journey_leg;
     int journey_multi_terminal;
     int journey_circular;
     int journey_waiting;
     int journey_terminal_node;
 
-    /* SeaTraffic v3.0 - kartingkid: per-vessel visual heading state. */
+    /* Stage 57A.7b: per-vessel visual heading state. */
     int heading_initialised;
     float heading_target;
     float heading_displayed;

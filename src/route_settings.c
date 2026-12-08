@@ -19,7 +19,7 @@
 #define SETTINGS_SPEED_MIN 0.1
 #define SETTINGS_SPEED_MAX 100.0
 
-/* SeaTraffic v3.0 - kartingkid: acceleration/deceleration in m/s squared. */
+/* Stage 57A: acceleration/deceleration in m/s squared. */
 #define SETTINGS_ACCELERATION_MIN 0.001
 #define SETTINGS_ACCELERATION_MAX 2.0
 
@@ -384,7 +384,7 @@ static int append_record(
 
 
 /*
- * SeaTraffic v3.0 - kartingkid:
+ * Stage 57A:
  * Parse an optional positive acceleration or
  * deceleration rate in metres per second squared.
  *
@@ -735,7 +735,7 @@ void route_settings_init(
         }
 
         /*
-         * SeaTraffic v3.0 - kartingkid:
+         * Stage 57A:
          * Activate acceleration and deceleration.
          */
 

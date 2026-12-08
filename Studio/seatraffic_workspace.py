@@ -110,4 +110,5 @@ def editor(app,name,key,route):
     ttk.Button(bar,text='Save locally',command=save).pack(side='left')
     ttk.Button(bar,text='Remove',command=lambda:save(True)).pack(side='left')
     ttk.Button(bar,text='Cancel',command=d.destroy).pack(side='left')
+    ttk.Button(bar,text='Help',command=lambda: __import__('seatraffic_help').open_help(d,33 if name=='route_terminals.csv' else 29)).pack(side='left')
     app.wait_window(d)

@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 EARTH_RADIUS = 6378145.0   # same value buildroutes.py / SeaTraffic use [m]
-APP_DIR = Path.home() / '.seatraffic_gui'
+APP_DIR = Path(os.environ.get('SEATRAFFIC_STUDIO_SETTINGS', str(Path.home() / '.seatraffic_gui')))
 
 # ---------------------------------------------------------------------------------------------------------
 # Ship kinds
@@ -1133,7 +1133,7 @@ KIND_TYPE = {'container': 'cargo', 'tanker': 'tanker', 'lng': 'tanker', 'ropax':
 
 
 def guess_type_from_name(name):
-    """SeaTraffic type for a model file name: generator names (Generic_container_X.obj) or any name containing a type word."""
+    """SeaTraffic type for a model file name: generator names (Maersk_container_X.obj) or any name containing a type word."""
     base = os.path.basename(name).lower()
     m = GEN_NAME.search(base)
     if m:
