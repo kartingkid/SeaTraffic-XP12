@@ -1,6 +1,6 @@
-# Building SeaTraffic v3.0 on Linux
+# Building SeaTraffic v3.2 on Linux
 
-SeaTraffic v3.0 is a community-maintained continuation
+SeaTraffic v3.2 is a community-maintained continuation
 of the original SeaTraffic plugin by Jonathan Harris
 (Marginal).
 
@@ -88,8 +88,12 @@ From the source directory:
 
 The result should be a 64-bit Linux shared object.
 
-The distributed v3.0 binary requires glibc 2.38
-or later and libGL.so.1.
+The distributed v3.2 binary requires glibc 2.38
+or later and libGL.so.1. Its direct shared library
+dependencies also include libm.so.6 and libc.so.6.
+These requirements were verified using readelf.
+They do not guarantee compatibility with every
+Linux distribution.
 
 Locally compiled binaries may have different library
 requirements depending on the build environment.
@@ -108,9 +112,9 @@ distribution copy:
 Keep the original debugging binary if required
 for development or troubleshooting.
 
-The public v3.0 binary was verified after removal
-of debugging information and accepted through
-runtime testing in X-Plane 12.
+The v3.2 distribution binary retains debugging
+information. The v3.2 runtime has been accepted
+through functional testing in X-Plane 12.
 
 ## 7. Install the compiled plugin
 
@@ -145,9 +149,9 @@ SeaTraffic Studio is an optional standalone
 configuration application and is distributed
 separately.
 
-The modified Little Xpconnect integration is a
-separate development project and is not included
-in the initial SeaTraffic v3.0 distribution.
+The optional modified Little Xpconnect integration
+is distributed separately. Its existing v3.1
+release assets are unchanged for SeaTraffic v3.2.
 
 ## 9. Licensing and attribution
 
@@ -159,5 +163,9 @@ and the Licences directory.
 
 The X-Plane SDK retains its original licence.
 
-SeaTraffic v3.0 changes are described in
+SeaTraffic development history is described in
 CHANGELOG.md and DEVELOPMENT.md.
+
+For v3.2 timetable and seasonal scheduling details,
+see SCHEDULING.md and V3.2-RELEASE-NOTES.md
+where supplied.
