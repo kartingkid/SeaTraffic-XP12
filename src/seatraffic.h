@@ -213,6 +213,11 @@ typedef struct active_route_t
     double *journey_distances_m;
     double journey_length_m;
     double journey_clearance_m;
+    int schedule_slot;
+    int schedule_hidden;
+    int schedule_clock_valid;
+    double schedule_last_utc, schedule_last_now;
+    double schedule_cycle;
     double journey_start_time;
     double journey_speed_mps;
     st_motion_profile_t journey_profile;
@@ -279,6 +284,7 @@ void route_list_free(route_list_t **route_list);
 active_route_t *active_route_add(active_route_t **active_routes);
 active_route_t *active_route_get(active_route_t *active_routes, int n);
 active_route_t *active_route_get_byroute(active_route_t *active_routes, route_t *route);
+int active_route_free_slot(active_route_t *, route_t *, int);
 void active_route_pop(active_route_t **active_routes, int n);
 int active_route_length(active_route_t *active_routes);
 //void active_route_sort(active_route_t **active_routes, int active_n); // nst0022 2.3

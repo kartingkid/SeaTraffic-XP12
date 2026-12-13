@@ -1,22 +1,4 @@
-# SeaTraffic v3.1 — Current release
-
-SeaTraffic v3.1 is now available for X-Plane 12 on Linux.
-
-[Download SeaTraffic v3.1 and the Edition 2 manual](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/v3.1)
-
-This release introduces native vessel navigation lighting,
-cabin illumination, integrated Studio lighting management,
-independent vessel and route deployment, and extended
-Little Navmap vessel tracking.
-
-The optional enhanced Little Xpconnect connector and its
-source are available from the release downloads.
-
-The previous project documentation is retained below.
-
----
-
-# SeaTraffic v3.0 — X-Plane 12 for Linux
+# SeaTraffic v3.2 — X-Plane 12 for Linux
 
 SeaTraffic adds animated marine traffic to X-Plane along predefined routes. This community-maintained continuation of [Jonathan Harris (Marginal)'s SeaTraffic](https://github.com/Marginal/SeaTraffic) improves stability, vessel movement, ferry docking and wakes. It is not a live AIS service.
 
@@ -43,4 +25,14 @@ Tested on Debian 13 x86-64, X-Plane 12, AMD/Vulkan. The prebuilt binary requires
 
 ## Release status
 
-Private production candidate; public package acceptance and artwork clearance pending. The optional modified Little Xpconnect connector is not included in the initial runtime package. No endorsement by the original developers or Laminar Research is implied.
+Version 3.2 release candidate; see release notes and scheduling supplement. The optional modified Little Xpconnect connector is not included in the initial runtime package. No endorsement by the original developers or Laminar Research is implied.
+
+## Scheduling in v3.2
+
+Select a route in Studio, choose Settings and set Operation to scheduled. Assign a suitable vessel using Assignments. Set Number of vessels and Departure interval (minutes). Continuous remains the default for legacy routes.
+
+Enter both First departure and Last departure in UTC HH:MM, or leave both blank for unrestricted daily operation. Enter both seasonal dates in MM-DD format, or leave both blank for year-round operation. Departures are based on simulator UTC, not the computer clock. Existing journeys may finish after the departure window closes. Inactive scheduled vessels may be hidden.
+
+For example, five vessels on a shuttle with a cycle of about 810 minutes and a 180-minute interval can depart at 10:00, 13:00, 16:00 and 19:00 UTC with a 10:00–21:30 departure window. A season of 04-01 to 09-30 restricts new departures. If too few vessels are available, the effective interval increases rather than increasing vessel speed. Check the Studio advisory, save, validate, close X-Plane, deploy and restart.
+
+Day-of-week scheduling is not implemented. Calendar handling uses simulator day-of-year without a year. Scheduled fleets currently use a common model; full berth collision avoidance is not provided.

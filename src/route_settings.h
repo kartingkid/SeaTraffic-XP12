@@ -59,6 +59,11 @@ typedef struct st_route_settings
     /* Stage 57: optional route operating mode. */
     st_route_mode_t route_mode;
 
+    int vessel_count; /* scheduled fleet; default 1 */
+    int schedule_mode; /* 0 continuous, 1 scheduled */
+    int departure_interval_min;
+    int operating_start, operating_end; /* minutes, -1 unrestricted */
+    int season_start, season_end; /* MMDD, 0 unrestricted */
 } st_route_settings_t;
 
 

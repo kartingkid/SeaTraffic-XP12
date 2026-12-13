@@ -67,6 +67,7 @@ def plan():
     tables,errors=core.inspect_config(ws.ROOT,r,h)
     if errors or w: raise ValueError('\n'.join((errors+w)[:15]))
     files={ws.ROOT/n for n in NAMES} | {ws.ROOT/p for p in resource_paths(ws.ROOT)}
+    for row in tables['route_settings.csv']: ws.validate('route_settings.csv',row)
     ships=tables['ships.csv']
     if len(ships)>4096: raise ValueError('Too many vessels')
     for row in ships:
@@ -226,7 +227,11 @@ def validate_route_stage(stage, target):
     for name in (*ROUTE_NAMES[1:], 'ships.csv'):
         with (stage/name).open(encoding='utf-8-sig', newline='') as stream:
             reader = csv.DictReader(stream)
-            if not set(ws.FIELDS[name]).issubset(reader.fieldnames or []):
+            required=set(ws.FIELDS[name])
+            if name=='route_settings.csv':
+                optional=set(ws.schedule.FIELDS)
+                if not optional.intersection(reader.fieldnames or []): required-=optional
+            if not required.issubset(reader.fieldnames or []):
                 raise ValueError('Missing columns: '+name)
             if any(None in row or None in row.values() for row in reader):
                 raise ValueError('Malformed row: '+name)

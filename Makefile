@@ -3,7 +3,7 @@
 # Plugin name
 NAME=SeaTraffic
 # Version number
-PLUGINVERSION=3.1
+PLUGINVERSION=3.2
 # Build target
 TARGET=lin.xpl
 # Build directory
@@ -23,6 +23,7 @@ SRC= \
 	$(SOURCEDIR)/vessels.c \
 	$(SOURCEDIR)/assignments.c \
 	$(SOURCEDIR)/route_settings.c \
+	$(SOURCEDIR)/route_schedule.c \
 	$(SOURCEDIR)/route_terminals.c \
 	$(SOURCEDIR)/motion_profile.c \
 	$(SOURCEDIR)/journey_leg.c \

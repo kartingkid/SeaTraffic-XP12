@@ -1,14 +1,20 @@
-## SeaTraffic v3.1
-
-- Native navigation and cabin lighting.
-- Integrated Studio lighting and vessel family management.
-- Independent vessel and route deployment.
-- Configurable rendering and extended tracking distances.
-- Enhanced Little Xpconnect integration.
-- Updated Edition 2 manual and integrated help.
-- Public fleet supplied with lighting configured.
-
 # Changelog
+
+## 3.2 — December 2026
+
+- Simulator UTC-driven scheduled departures, fleet count and departure interval.
+- Optional daily departure windows and seasonal restrictions.
+- Continuous operation remains available for existing routes.
+- Studio scheduling validation and fleet-size advisory.
+- Corrected runtime and Studio version identification.
+- Preserves docking, lighting, wakes and optional Little Navmap integration.
+
+Tested on Debian 13 x86-64 with X-Plane 12. Little Xpconnect and regional packages retain their v3.1 identifiers; they are unchanged. Other platforms are not validated. See the scheduling supplement and existing installation documentation.
+
+## 3.1 — December 2026
+
+- Vessel navigation lighting and illumination configuration.
+
 
 ## 3.0 — December 2026 production candidate
 

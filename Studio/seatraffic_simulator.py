@@ -67,6 +67,18 @@ class Journey:
         self.duration=self.ta+self.tc+self.td; self.t=0
         self.wait=number(self.term.get(self.b,{}),'wait_sec',number(self.settings,'start_wait_sec' if self.b==0 else 'end_wait_sec',300))
         if self.wait<0: raise ValueError('Negative terminal wait')
+    def cycle_seconds(self):
+        """Estimate a full return cycle without advancing the preview."""
+        import copy
+        j=copy.copy(self); j.reset(0); total=0.0
+        legs=len(j.nodes) if j.circular else 2*(len(j.nodes)-1)
+        for _ in range(legs):
+            total+=j.duration+j.wait
+            j.index=j.next_index
+            if not j.circular and j.index in (0,len(j.nodes)-1):
+                j.direction=1 if j.index==0 else -1
+            j.begin()
+        return total
     def sample(self):
         t=min(self.t,self.duration); v=self.peak
         if t<self.ta: v=self.acc*t; d=.5*v*t; state='Departure'

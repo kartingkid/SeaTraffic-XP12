@@ -1012,6 +1012,16 @@ active_route_t *active_route_get_byroute(active_route_t *active_routes, route_t 
 }
 
 
+int active_route_free_slot(active_route_t *head, route_t *route, int count)
+{
+    for (int slot=0; slot<count; ++slot) {
+        active_route_t *a=head;
+        while (a && (a->route!=route || a->schedule_slot!=slot)) a=a->next;
+        if (!a) return slot;
+    }
+    return -1;
+}
+
 void active_route_pop(active_route_t **active_routes, int n)
 {
     active_route_t **lastptr, *this;

@@ -255,6 +255,10 @@ def inspect_config(folder, routes, header):
                 errors.append(prefix + 'database ID mismatch')
             if 'route_id' in keys and row.get('route_id') not in by_id:
                 errors.append(prefix + 'unknown route ID')
+            if name == 'route_settings.csv':
+                from seatraffic_schedule import validate
+                try: validate(row)
+                except (ValueError, TypeError) as exc: errors.append(prefix + str(exc))
             if name == 'route_terminals.csv':
                 try:
                     if not 1 <= int(row['waypoint_index']) <= len(by_id[row['route_id']].points):

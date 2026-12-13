@@ -1,4 +1,4 @@
-# SeaTraffic v3.0 — Installation
+# SeaTraffic v3.2 — Installation
 
 ## Requirements
 
@@ -35,6 +35,6 @@ Use only matching configuration sets and compatible vessel resources. Replacing 
 
 The 30 generic wake files are only part of the resource set; individual vessel wakes also need their referenced textures. Keep the entire supplied runtime together.
 
-For source compilation see BUILD_LINUX.md and the Makefile. Back up the installed binary before replacing it. The initial release does not bundle the modified Little Xpconnect connector.
+For source compilation see BUILD_LINUX.md and the Makefile. Back up the installed binary before replacing it. The optional modified Little Xpconnect connector is supplied as a separate v3.1 release asset.
 
-Release candidate note: clean installation and regional runtime acceptance are pending.
+SeaTraffic v3.2 retains compatibility with legacy continuous route settings. See the v3.2 scheduling supplement for timetable configuration.

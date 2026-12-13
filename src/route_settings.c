@@ -10,9 +10,11 @@
 
 #include "seatraffic.h"
 #include "route_settings.h"
+#include "route_schedule.h"
 
 
-#define SETTINGS_FIELDS 13
+#define SETTINGS_FIELDS 19
+#define LEGACY_FIELDS 13
 #define SETTINGS_LINE_SIZE 4096
 #define SETTINGS_PATH_SIZE 4096
 
@@ -145,7 +147,7 @@ static int normalise_uuid(char *value)
 
 static int split_fields(
     char *line,
-    char **fields
+    char **fields, size_t expected
 )
 {
     size_t count = 1;
@@ -169,7 +171,7 @@ static int split_fields(
         }
     }
 
-    if (count != SETTINGS_FIELDS)
+    if (count != expected)
         return 0;
 
     for (size_t i = 0; i < count; i++)
@@ -482,6 +484,7 @@ void route_settings_init(
     size_t reserved_records = 0;
 
     int header_seen = 0;
+    size_t field_count = LEGACY_FIELDS;
     int fatal_error = 0;
     int path_length;
 
@@ -607,7 +610,11 @@ void route_settings_init(
 
         if (!header_seen)
         {
-            if (strcmp(value, expected_header))
+            if (!strcmp(value, expected_header))
+                field_count = LEGACY_FIELDS;
+            else if (!strcmp(value, "database_id,route_id,enabled,speed_knots,wake_enabled,wake_size,acceleration_mps2,deceleration_mps2,start_wait_sec,end_wait_sec,route_mode,vessel_count,spacing_m,schedule_mode,departure_interval_min,operating_start,operating_end,season_start,season_end"))
+                field_count = SETTINGS_FIELDS;
+            else
             {
                 settings_line_log(
                     line_number,
@@ -622,7 +629,7 @@ void route_settings_init(
             continue;
         }
 
-        if (!split_fields(value, fields))
+        if (!split_fields(value, fields, field_count))
         {
             settings_line_log(
                 line_number,
@@ -809,11 +816,21 @@ void route_settings_init(
             continue;
         }
 
+        record.vessel_count = 1;
+        record.operating_start = record.operating_end = -1;
+        if (field_count == SETTINGS_FIELDS &&
+            !st_schedule_parse(&record, fields[11], fields[13], fields[14],
+                               fields[15], fields[16], fields[17], fields[18]))
+        {
+            settings_line_log(line_number, "invalid schedule; continuous operation retained");
+            record.schedule_mode = 0;
+            record.vessel_count = 1;
+        }
         int reserved_present = 0;
 
-        for (size_t i = 8; i < SETTINGS_FIELDS; i++)
+        for (size_t i = 8; i < LEGACY_FIELDS; i++)
         {
-            if (i != 10 && *fields[i])
+            if (i != 10 && (i != 11 || field_count == LEGACY_FIELDS) && *fields[i])
                 reserved_present = 1;
         }
 

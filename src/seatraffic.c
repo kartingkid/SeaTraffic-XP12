@@ -10,6 +10,8 @@
 #include "vessels.h"
 #include "assignments.h"
 #include "route_settings.h"
+#include "route_schedule.h"
+static XPLMDataRef ref_schedule_time, ref_schedule_day;
 #include "route_terminals.h"
 
 #if IBM
@@ -315,10 +317,10 @@ static int st_telemetry_count(void *refcon)
 {
     (void)refcon;
     if (!plugin_enabled || !done_init || ships_suspended) return 0;
-    if (!st_tracking_km) return active_n < ST_TELEMETRY_MAX ? active_n : ST_TELEMETRY_MAX;
+
     int n=0;
     for (active_route_t *a=active_routes; a && n<ST_TELEMETRY_MAX; a=a->next)
-        if (st_track_visible(a)) ++n;
+        if (!a->schedule_hidden && st_track_visible(a)) ++n;
     return n;
 }
 static int st_telemetry_array(void *refcon, float *values, int offset, int max)
@@ -330,7 +332,7 @@ static int st_telemetry_array(void *refcon, float *values, int offset, int max)
     if (offset < 0 || max <= 0 || offset >= count) return 0;
     for (a = active_routes; a && index < count && written < max; a = a->next)
     {
-        if (!st_track_visible(a)) continue;
+        if (a->schedule_hidden || !st_track_visible(a)) continue;
         if (index++ < offset) continue;
         switch (field)
         {
@@ -420,7 +422,7 @@ static int st_telemetry_identity(
     for (a = active_routes;
          a && index < count;
          a = a->next) {
-        if (!st_track_visible(a)) continue;
+        if (a->schedule_hidden || !st_track_visible(a)) continue;
         ++index;
 
         char catalogue[64];
@@ -1339,7 +1341,7 @@ static void st_wake_trails_update(float now, float view_x, float view_z)
         st_wake_patch_t *p;
         int lingering;
         float hdg, rear;
-        if (!a->ship || !a->route || !a->route->path) continue;
+        if (a->schedule_hidden || !a->ship || !a->route || !a->route->path) continue;
 
         if (!st_vessel_wake_enabled(a)) continue;
 
@@ -2032,6 +2034,12 @@ static int tooclose(active_route_t *active_routes, loc_t loc, int distance)
 
 
 /* Adjust active routes */
+static int st_route_slot(route_t *r)
+{
+    const st_route_settings_t *s=route_settings_find(r->route_id);
+    return active_route_free_slot(active_routes,r,s&&s->schedule_mode?s->vessel_count:1);
+}
+
 static void recalc(void)
 {
     int active_i, i, j;
@@ -2047,7 +2055,8 @@ static void recalc(void)
     a=active_routes;
     while (active_i < active_n && a != NULL)
     {
-        if (st_tracking_km ? !st_track_visible(a) : !inrange(current_tile, a->route->path[a->last_node]))
+        if (a->settings && a->settings->schedule_mode ? !st_route_in_coverage(a->route, 0) :
+            (st_tracking_km ? !st_track_visible(a) : !inrange(current_tile, a->route->path[a->last_node])))
         {
             active_route_pop(&active_routes, active_i);			/* retire out-of-range route */
             a=active_route_get(active_routes, active_i);		/* get pointer to next item */
@@ -2093,7 +2102,7 @@ static void recalc(void)
             while (route_list)
             {
                 /* Check it's neither already active nor already a candidate from an adjacent tile */
-                if (!active_route_get_byroute(active_routes, route_list->route) &&
+                if (st_route_slot(route_list->route)>=0 &&
                     !route_list_get_byroute(candidates, route_list->route) &&
                     !route_list_get_byroute(local_candidates, route_list->route))
                 {
@@ -2176,10 +2185,9 @@ static void recalc(void)
 
             if (explicitly_assigned)
             {
-                custom_vessel =
-                    assignments_select_model(
-                        newroute->route_id
-                    );
+                custom_vessel = route_settings && route_settings->schedule_mode
+                    ? assignments_available_get(newroute->route_id, 0)
+                    : assignments_select_model(newroute->route_id);
 
                 if (!custom_vessel)
                 {
@@ -2204,6 +2212,13 @@ static void recalc(void)
                     );
             }
 
+            /* Automatic scheduled fleets reuse the existing route model. */
+            if (route_settings && route_settings->schedule_mode && !explicitly_assigned) {
+                active_route_t *existing = active_route_get_byroute(active_routes, newroute);
+                if (existing) custom_vessel = existing->vessel;
+            }
+            int slot=st_route_slot(newroute);
+            if(slot<0) continue;
             a = active_route_add(&active_routes);
 
             if (!a)
@@ -2214,6 +2229,8 @@ static void recalc(void)
 
             active_n++;
 
+            a->schedule_slot=slot;
+            a->schedule_hidden=route_settings && route_settings->schedule_mode;
             a->runtime_id = st_allocate_runtime_id();
 
             /*
@@ -2509,7 +2526,8 @@ static void recalc(void)
              * Prepare journey geometry without changing
              * the existing movement engine yet.
              */
-            if (!st_journey_geometry_init(a))
+            if (!st_journey_geometry_init(a) ||
+                (route_settings && route_settings->schedule_mode && !a->journey_profile.valid))
             {
                 XPLMDebugString(
                     "SeaTraffic: Unable to initialise "
@@ -2526,8 +2544,12 @@ static void recalc(void)
             a->new_node=1;		/* Tell drawships() to calculate state */
             a->next_time = a->last_time + distanceto(newroute->path[a->last_node], newroute->path[a->last_node+a->direction]) / st_vessel_speed_mps(a);
 
+            if (route_settings && route_settings->schedule_mode && st_route_slot(newroute)>=0) {
+                if(prefer_local) { if(route_list_add(&local_candidates,newroute)) local_n++; }
+                else { if(route_list_add(&candidates,newroute)) candidate_n++; }
+            }
             if (prefer_local) local_active++;
-            if (!st_tracking_km && a->object_ref && *a->object_ref)
+            if (!a->schedule_hidden && !st_tracking_km && a->object_ref && *a->object_ref)
                 a->instance_ref_ship = XPLMCreateInstance(*a->object_ref, drefs);
 
             // nst0022 2.2 begin
@@ -3273,6 +3295,185 @@ static void st_berth_position(active_route_t *a, double now,
     a->loc.lon = (fmod(lon2 + 3.0*M_PI, 2.0*M_PI) - M_PI) * 180.0 / M_PI;
 }
 
+/* Scheduled journeys reuse the existing motion and terminal geometry. */
+static int st_schedule_origin(active_route_t *a)
+{
+    int origin=0;
+    if (a->journey_circular) {
+        size_t n=route_terminals_count_for_route(a->route->route_id);
+        int first=a->route->pathlen;
+        for(size_t i=0;i<n;i++) {
+            const st_route_terminal_t *t=route_terminals_get_for_route(a->route->route_id,i);
+            if(t && t->waypoint_index < (unsigned)first) first=t->waypoint_index;
+        }
+        if(first<a->route->pathlen-1) origin=first;
+    }
+    return origin;
+}
+
+/* Walk a complete cycle on a scratch copy, or locate its requested phase.
+ * No allocation, rendering, or mutation of the live vessel during measurement. */
+static double st_schedule_walk(active_route_t *a, double phase, double now, int apply)
+{
+    active_route_t q=*a;
+    int origin=st_schedule_origin(a), node=origin, dir=1;
+    double total=0;
+    for(int i=0;i<2*a->route->pathlen+2;i++) {
+        q.direction=dir;
+        int dest;
+        double duration;
+        if(q.journey_multi_terminal) {
+            if(!st_journey_terminal_leg_init(&q,q.journey_distances_m[node])) return 0;
+            dest=q.journey_terminal_node;
+            duration=q.journey_leg.profile.total_time_sec;
+        } else {
+            dest=dir>0?q.route->pathlen-1:0;
+            duration=q.journey_profile.total_time_sec;
+        }
+        if(!isfinite(duration)||duration<=0||dest==node) return 0;
+        const st_route_terminal_t *t=route_terminals_find(q.route->route_id,(unsigned)dest);
+        double wait=q.journey_multi_terminal && t && t->has_wait?t->wait_sec:LINGER_TIME;
+        if(apply && phase<total+duration+wait) {
+            double elapsed=phase-total;
+            a->direction=dir; a->last_node=node; a->journey_waiting=0;
+            a->journey_start_time=now-fmin(elapsed,fmax(0.0,duration-0.000001));
+            if(q.journey_multi_terminal) {
+                a->journey_leg=q.journey_leg; a->journey_profile=q.journey_leg.profile;
+                a->journey_terminal_node=dest;
+            }
+            if(!st_journey_update(a,now)) return 0;
+            if(elapsed>=duration) {
+                a->next_time=now+wait-(elapsed-duration);
+                a->journey_speed_mps=0;
+                a->last_node=dest;
+                a->journey_waiting=1;
+                if(q.journey_multi_terminal) {
+                    a->loc.lat=q.route->path[dest].lat;
+                    a->loc.lon=q.route->path[dest].lon;
+                }
+            }
+            return 1;
+        }
+        total+=duration+wait;
+        node=dest;
+        if(q.journey_circular) {
+            if(node==q.route->pathlen-1) node=0;
+        } else if(node==q.route->pathlen-1) dir=-1;
+        else if(node==0) dir=1;
+        if(node==origin && dir==1) return apply?0:total;
+    }
+    return 0;
+}
+
+/* Locate current continuous journey phase without changing its state. */
+static int st_continuous_phase(active_route_t *a, double now, double *phase, double *cycle)
+{
+    active_route_t q=*a;
+    int origin=st_schedule_origin(a), node=origin, dir=1, found=0;
+    double total=0;
+    for(int i=0;i<2*a->route->pathlen+2;i++) {
+        q.direction=dir;
+        int dest;
+        double duration;
+        if(q.journey_multi_terminal) {
+            if(!st_journey_terminal_leg_init(&q,q.journey_distances_m[node])) return 0;
+            dest=q.journey_terminal_node;
+            duration=q.journey_leg.profile.total_time_sec;
+        } else {
+            dest=dir>0?q.route->pathlen-1:0;
+            duration=q.journey_profile.total_time_sec;
+        }
+        if(!isfinite(duration)||duration<=0||dest==node) return 0;
+        const st_route_terminal_t *t=route_terminals_find(q.route->route_id,(unsigned)dest);
+        double wait=q.journey_multi_terminal && t && t->has_wait?t->wait_sec:LINGER_TIME;
+        int waiting=q.journey_multi_terminal?a->journey_waiting:a->last_node==dest;
+        if(dir==a->direction && (!q.journey_multi_terminal ||
+           (dest==a->journey_terminal_node && fabs(q.journey_leg.start_m-a->journey_leg.start_m)<0.01))) {
+            double elapsed=waiting?duration+wait-fmax(0.0,a->next_time-now):now-a->journey_start_time;
+            *phase=total+fmax(0.0,fmin(duration+wait,elapsed));
+            found=1;
+        }
+        total+=duration+wait;
+        node=dest;
+        if(q.journey_circular) { if(node==q.route->pathlen-1) node=0; }
+        else if(node==q.route->pathlen-1) dir=-1;
+        else if(node==0) dir=1;
+        if(node==origin && dir==1) { *cycle=total; return found; }
+    }
+    return 0;
+}
+
+/* Keep the original movement engine for ordinary frames. On a clock jump,
+ * reconstruct the current phase plus the signed clock adjustment. */
+static int st_continuous_update(active_route_t *a,double now)
+{
+    if(ref_schedule_time && ref_schedule_day) {
+        int day=XPLMGetDatai(ref_schedule_day);
+        double sec=XPLMGetDataf(ref_schedule_time);
+        if(day>=0 && day<=365 && isfinite(sec) && sec>=0 && sec<86400) {
+            double utc=day*86400.0+sec;
+            double dt=now-a->schedule_last_now;
+            double delta=utc-a->schedule_last_utc;
+            /* Treat adjacent year rollover as a short forward/backward jump. */
+            if(delta>364*86400.0) delta-=365*86400.0;
+            else if(delta< -364*86400.0) delta+=365*86400.0;
+            int jump=a->schedule_clock_valid && dt>=0 && fabs(delta-dt)>5.0;
+            a->schedule_clock_valid=1;
+            a->schedule_last_utc=utc; a->schedule_last_now=now;
+            if(jump) {
+                double phase,cycle;
+                if(st_continuous_phase(a,now,&phase,&cycle) && cycle>0) {
+                    phase=fmod(phase+delta-dt,cycle);
+                    if(phase<0) phase+=cycle;
+                    for(int i=0;i<ST_TRAIL_ROUTES;i++)
+                        if(st_trails[i].owner==a) st_trail_clear(&st_trails[i]);
+                    a->heading_initialised=0;
+                    if(st_schedule_walk(a,phase,now,1)>0) return 1;
+                }
+            }
+        } else a->schedule_clock_valid=0;
+    }
+    return st_journey_update(a,now);
+}
+
+static int st_schedule_update(active_route_t *a,double now)
+{
+    if(!ref_schedule_time || !ref_schedule_day) {
+        a->schedule_hidden=1; a->journey_speed_mps=0; return 1;
+    }
+    int day=XPLMGetDatai(ref_schedule_day);
+    double sec=XPLMGetDataf(ref_schedule_time);
+    if(day<0||day>365||!isfinite(sec)||sec<0||sec>=86400) {
+        a->schedule_hidden=1; a->journey_speed_mps=0; return 1;
+    }
+    double utc=day*86400.0+sec;
+    if(a->schedule_cycle<=0) a->schedule_cycle=st_schedule_walk(a,0,now,0);
+    double cycle=a->schedule_cycle, departure, elapsed;
+    if(!st_schedule_slot(a->settings,cycle,utc,a->schedule_slot,&departure,&elapsed)) return 0;
+    int allowed=st_schedule_departure_allowed(a->settings,departure);
+    int hidden=!allowed || elapsed>=cycle;
+    /* A discontinuous clock must not leave a wake at the old position. */
+    if (a->schedule_clock_valid &&
+        (fabs((utc-a->schedule_last_utc)-(now-a->schedule_last_now))>5.0 ||
+         hidden!=a->schedule_hidden)) {
+        for(int i=0;i<ST_TRAIL_ROUTES;i++)
+            if(st_trails[i].owner==a) st_trail_clear(&st_trails[i]);
+        a->heading_initialised=0;
+    }
+    a->schedule_clock_valid=1;
+    a->schedule_last_utc=utc; a->schedule_last_now=now;
+    a->schedule_hidden=hidden;
+    if(hidden) {
+        int origin=st_schedule_origin(a);
+        a->last_node=origin; a->direction=1; a->journey_speed_mps=0;
+        a->loc.lat=a->route->path[origin].lat; a->loc.lon=a->route->path[origin].lon;
+        a->journey_waiting=1; a->journey_terminal_node=origin;
+        a->next_time=now+1; a->journey_start_time=now;
+        return 1;
+    }
+    return st_schedule_walk(a,elapsed,now,1)>0;
+}
+
 static int drawupdate(void)
 {
     static float next_hdg_update=0.0f;
@@ -3351,7 +3552,7 @@ static int drawupdate(void)
         {
             if (a->heading_initialised)
                 a->drawinfo.heading = a->heading_target;
-            if (!st_journey_update(a, now))
+            if (!(a->settings && a->settings->schedule_mode ? st_schedule_update(a,now) : st_continuous_update(a, now)))
             {
                 XPLMDebugString(
                     "SeaTraffic: Invalid journey position; "
@@ -3391,7 +3592,7 @@ static int drawupdate(void)
                     st_berth_position(a, now, berth);
             }
 
-            if (!st_tracking_km && !inrange(
+            if (!(a->settings && a->settings->schedule_mode) && !st_tracking_km && !inrange(
                     current_tile,
                     route->path[a->last_node]))
             {
@@ -3672,7 +3873,7 @@ float	drawships(float  in_elapsed_since_last_call,                // nst0022
     {
         for (a=active_routes; a; a=a->next)
         {
-            if (!indrawrange(a->drawinfo.x - view_x, a->drawinfo.z - view_z)) {
+            if (a->schedule_hidden || !indrawrange(a->drawinfo.x - view_x, a->drawinfo.z - view_z)) {
                 if (a->instance_ref_ship) { XPLMDestroyInstance(a->instance_ref_ship); a->instance_ref_ship=NULL; }
                 continue;
             }
@@ -5292,7 +5493,7 @@ PLUGIN_API int XPluginStart(char *outName, char *outSignature, char *outDescript
 
     sprintf(outName, "SeaTraffic v%.1f", VERSION);
     strcpy(outSignature, "Marginal.SeaTraffic");
-    strcpy(outDescription, "Animated marine traffic. By Marginal, updated for XP 12.0+ by kartingkid");
+    sprintf(outDescription, "SeaTraffic v%.1f. Animated marine traffic. By Marginal, updated for XP 12.0+ by kartingkid", VERSION);
 
 #ifdef DEBUG
     XPLMSetErrorCallback(mybad);
@@ -5336,6 +5537,8 @@ PLUGIN_API int XPluginStart(char *outName, char *outSignature, char *outDescript
     ref_night    =XPLMFindDataRef("sim/graphics/scenery/percent_lights_on");
     ref_rentype  =XPLMFindDataRef("sim/graphics/view/world_render_type");
     ref_monotonic=XPLMFindDataRef("sim/time/total_running_time_sec");
+    ref_schedule_time=XPLMFindDataRef("sim/time/zulu_time_sec");
+    ref_schedule_day=XPLMFindDataRef("sim/time/zulu_date_days");
     if (!(ref_view_x && ref_view_y && ref_view_z && ref_view_h && ref_plane_lat && ref_plane_lon && ref_night && ref_rentype && ref_monotonic))
     {
         strcpy(outDescription, "Can't access X-Plane datarefs!");
@@ -5409,12 +5612,13 @@ static void resume_ships(void)
         if (a->heading_initialised)
             a->heading_update_time += elapsed;
         a->next_time += elapsed;
+        a->schedule_clock_valid = 0;
 
         /* Stage 57A: preserve journey progress. */
         if (a->journey_profile.valid)
             a->journey_start_time += elapsed;
         a->ref_probe = st_tracking_km ? NULL : XPLMCreateProbe(xplm_ProbeY);
-        if (!st_tracking_km && a->object_ref && *a->object_ref)
+        if (!a->schedule_hidden && !st_tracking_km && a->object_ref && *a->object_ref)
             a->instance_ref_ship = XPLMCreateInstance(*a->object_ref, drefs);
         a->set_pos_once_wake = 0;
     }

@@ -50,7 +50,7 @@ for _mod in ('numpy', 'PIL'):
         break
 HAVE_RENDER = RENDER_MISSING is None
 
-APP_NAME = 'SeaTraffic Route Studio'
+APP_NAME = 'SeaTraffic Route Studio v3.2'
 NAVY, ACCENT, BG, PANEL = '#14213d', '#2a6fdb', '#eef1f6', '#ffffff'
 TEXT, MUTED, LINE = '#1d2433', '#6b7790', '#d5dbe6'
 OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
@@ -1688,7 +1688,7 @@ class App(tk.Tk):
             # Avoid unnecessary redraw of the old
             # route overlays during repositioning.
             m.delete_all_path()
-            m.delete_all_marker()
+            self.clear_route_markers(m)
 
             m.set_zoom(zoom)
             m.set_position(*position)
@@ -2120,9 +2120,36 @@ class App(tk.Tk):
         finally:
             self.after(250, self.watch_map_view)
 
+    @staticmethod
+    def clear_route_markers(m):
+        # Avoid tkintermapview Marker.delete(), which calls canvas.update()
+        # and can dispatch a nested Studio refresh during deletion.
+        markers = list(m.canvas_marker_list)
+        m.canvas_marker_list.clear()
+        for marker in markers:
+            marker.deleted = True
+            for name in ('polygon', 'big_circle', 'canvas_text',
+                         'canvas_icon', 'canvas_image'):
+                item = getattr(marker, name, None)
+                if item is not None:
+                    m.canvas.delete(item)
+                setattr(marker, name, None)
+        # Remove orphaned marker items left by earlier nested refreshes.
+        m.canvas.delete('marker')
+
     def render_map(self, m, viewport_only=False):
+        if getattr(self, '_studio_rendering', False):
+            self.schedule_maps()
+            return
+        self._studio_rendering = True
+        try:
+            self._render_map_impl(m, viewport_only)
+        finally:
+            self._studio_rendering = False
+
+    def _render_map_impl(self, m, viewport_only=False):
         m.delete_all_path()
-        m.delete_all_marker()
+        self.clear_route_markers(m)
         if self.draw_mode:
             m._studio_routes = []
             for i, p in enumerate(self.draw_pts, 1):
@@ -2752,7 +2779,7 @@ class App(tk.Tk):
             for m in self.maps:
                 if m is not None:
                     m.delete_all_path()
-                    m.delete_all_marker()
+                    self.clear_route_markers(m)
                     m._studio_routes = []
             if not self.load_path(str(ws.ROOT / 'routes.txt')):
                 raise RuntimeError('Workspace switched; restart Studio to reload it.')
@@ -2797,7 +2824,7 @@ class App(tk.Tk):
             self._overview_pending = None
             for m in self.maps:
                 if m is not None:
-                    m.delete_all_path(); m.delete_all_marker(); m._studio_routes = []
+                    m.delete_all_path(); self.clear_route_markers(m); m._studio_routes = []
             if not self.load_path(str(ws.ROOT/'routes.txt')): raise RuntimeError('Region switched; restart Studio to reload it.')
             d.destroy()
         def import_region():
