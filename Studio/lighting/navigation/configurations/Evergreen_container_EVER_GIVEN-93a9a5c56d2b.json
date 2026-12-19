@@ -1,0 +1,40 @@
+{
+    "schema_version": 1,
+    "editor_version": "H2.3e.1",
+    "model": "Evergreen_container_EVER_GIVEN.obj",
+    "model_sha256": "93a9a5c56d2bba42ccf6345eab1558d37c127c81df8d53d9a1ef955181ac51e6",
+    "geometry_sha256": "0a9a874238c24d5e0ef85f1f619a69f22be5851769f5f505db5a028615759ac9",
+    "profile_id": "LF003",
+    "configuration": {
+        "lights": {
+            "port": [
+                -15.960908586297021,
+                11.80105538121334,
+                99.8019801980198
+            ],
+            "starboard": [
+                15.960908586297021,
+                11.80105538121334,
+                99.8019801980198
+            ],
+            "forward_masthead": [
+                0.0,
+                19.88468493428672,
+                14.675927084306904
+            ],
+            "aft_masthead": [
+                0.0,
+                41.915271061050035,
+                153.1505547649174
+            ],
+            "stern": [
+                0.0,
+                11.80105538121334,
+                209.58415841584159
+            ],
+            "all_round_white": null
+        },
+        "mirror_navigation": true,
+        "keep_centred": true
+    }
+}

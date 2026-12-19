@@ -74,3 +74,7 @@ included in this release.
 
 X-Plane is a trademark of Laminar Research.
 No endorsement by Laminar Research is implied.
+
+## v3.3 project artwork and smoke
+
+New and revised project artwork and smoke assets reviewed for v3.3 are licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Attribution: SeaTraffic project contributors. See Licences/FINAL-ARTWORK-LICENCES.csv for the asset-specific licence and provenance record. Existing upstream and third-party terms and notices remain unchanged.

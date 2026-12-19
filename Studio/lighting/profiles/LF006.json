@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "profile_id": "LF006",
+  "family": "Ocean Liner",
+  "status": "PROVISIONAL",
+  "geometry_sha256": "7a077611db679bc006fb741ef487c6e788e759bc4ba86712ad7758509bc8d3f2",
+  "fingerprint_method": "OBJ8-VT-IDX-TRIS-v1",
+  "defaults": {
+    "port": [
+      -18.23404305623927,
+      25.59449896796851,
+      174.0018058316666
+    ],
+    "starboard": [
+      18.23404305623927,
+      25.59449896796851,
+      174.0018058316666
+    ],
+    "forward_masthead": [
+      0.0,
+      21.59653095577671,
+      22.610639099806424
+    ],
+    "aft_masthead": [
+      0.0,
+      50.515674040927415,
+      142.0653309502752
+    ],
+    "stern": [
+      0.0,
+      13.790997773189083,
+      323.048655479718
+    ],
+    "all_round_white": null
+  },
+  "optional_positions": {},
+  "reference_model": "Cunard_cruise_QUEEN_ANNE.obj",
+  "external_lights": [],
+  "operational_lights": []
+}

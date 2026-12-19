@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "family": "b6e1d98f6c9d7746eee8af3642fe04e55a9caef0e588cbf50a3d22b3d79fccff",
+  "size": [
+    1024,
+    1024
+  ],
+  "mask_sha256": "72e23c1b3630c0ea654b95a41a34bd96f097b74d1d30a88cfad3580900e95344",
+  "reference": "Aframax_tanker_BLUE_HORIZON.obj"
+}

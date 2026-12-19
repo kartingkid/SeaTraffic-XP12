@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "profile_id": "LF007",
+  "family": "Cruise Liner",
+  "status": "PROVISIONAL",
+  "geometry_sha256": "0e778d6deac86bb671607c15bb64d4c98d585c6b9b61424d2d78e7e8daeff8f5",
+  "fingerprint_method": "OBJ8-VT-IDX-TRIS-v1",
+  "defaults": {
+    "port": [
+      -21.10004557033695,
+      27.591185572590874,
+      169.68242971576493
+    ],
+    "starboard": [
+      21.10004557033695,
+      27.591185572590874,
+      169.68242971576493
+    ],
+    "forward_masthead": [
+      0.0,
+      23.758482885784836,
+      24.068900474638593
+    ],
+    "aft_masthead": [
+      0.0,
+      55.588538053178965,
+      152.57290942373854
+    ],
+    "stern": [
+      0.0,
+      15.62072628346668,
+      344.87204668568694
+    ],
+    "all_round_white": null
+  },
+  "optional_positions": {},
+  "reference_model": "Cunard_cruise_QUEEN_MARY_2.obj",
+  "external_lights": [],
+  "operational_lights": []
+}

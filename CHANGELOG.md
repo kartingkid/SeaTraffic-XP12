@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.3 — December 2026
+
+- Animated native particle funnel smoke with four profiles and Off/Low/Medium/High intensity per funnel; independent persistent global smoke switch.
+- Studio funnel geometry editor, geometry defaults and safe configuration of previously unconfigured vessel IDs.
+- Automatic size-based profiles, extended fishing and military categories, and assignment report with visible-map scope.
+- 18 supplied catalogue vessels, including the three Cunard vessels; individual wakes and earlier moving side ripples.
+- Existing v3.2 scheduling, docking, labels, navigation lighting, wakes and Little Navmap behaviour retained.
+- Regions package updated to retain the full v3.3 catalogue; Little Xpconnect is unchanged.
+
 ## 3.2 — December 2026
 
 - Simulator UTC-driven scheduled departures, fleet count and departure interval.

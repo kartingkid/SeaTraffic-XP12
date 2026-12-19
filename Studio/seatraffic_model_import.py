@@ -2,6 +2,10 @@
 import csv, tempfile, shutil, math, re
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog
+import tkinter as tk
+from tkinter import ttk
+import seatraffic_fleet as fleet
+import seatraffic_smoke as smoke
 import seatraffic_core as core
 import seatraffic_workspace as ws
 import seatraffic_deploy as dep
@@ -27,7 +31,8 @@ def prepare(paths, categories=None):
         if mesh is None or not mesh.faces or not all(math.isfinite(v) for v in mesh.dims):
             raise ValueError('Invalid vessel geometry: '+p.name)
         beam, _, length = mesh.dims
-        category = (categories or {}).get(str(p)) or core.guess_type_from_name(p)
+        category = (categories or {}).get(str(p), 'Auto')
+        if category == 'Auto': category=core.guess_model_type(p)
         if category not in core.TYPE_TOKENS:
             raise ValueError('Select a supported category for '+p.name)
         name = re.sub(r'^.*?_(?:container|tanker|lng|ropax|cruise)_','',p.stem,flags=re.I).replace('_',' ').title()
@@ -63,7 +68,15 @@ def commit(rows, additions, files):
         with (stage/'ships.csv').open('w',encoding='utf-8',newline='') as f:
             w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(rows+additions)
         for row in additions: dep.resources(stage,row)
-        after={str(rel):dep.digest(stage/rel) for rel in [*files,Path('ships.csv')]}
+        # Geometry-matched defaults are committed in the same transaction as the catalogue.
+        smoke_path=ws.ROOT/'vessel_smoke.csv'; previous=smoke.load(smoke_path)
+        auto,unknown=fleet.missing_defaults(additions,stage,previous,smoke.read_templates(smoke.template_library(smoke_path)))
+        planned=[*files,Path('ships.csv')]
+        if auto:
+            if any(not (ws.ROOT/p).is_file() for p in dep.SMOKE_ASSETS):raise ValueError('Install the complete smoke resources before applying defaults')
+            smoke.save(stage/'vessel_smoke.csv',previous+auto); planned.append(Path('vessel_smoke.csv'))
+        if smoke.load(smoke_path)!=previous:raise ValueError('Smoke configuration changed; restart import')
+        after={str(rel):dep.digest(stage/rel) for rel in planned}
         return dep.transaction(ws.ROOT,stage,after,'ModelImport-')
 
 
@@ -75,14 +88,24 @@ def open_import(app):
         categories={}
         for raw in paths:
             p=Path(raw).resolve()
-            if not core.guess_type_from_name(p):
-                value=simpledialog.askstring('Vessel category',p.name+'\nEnter category: '+', '.join(core.TYPE_TOKENS),parent=app)
-                if value is None: return
-                categories[str(p)]=value.strip()
+            if not core.guess_model_type(p):
+                d=tk.Toplevel(app); d.title('Vessel category'); d.transient(app); d.grab_set()
+                ttk.Label(d,text=p.name+' — select category (Auto could not identify this model)').pack(padx=12,pady=8)
+                value=tk.StringVar(value='Auto'); choice=ttk.Combobox(d,textvariable=value,values=['Auto',*core.TYPE_TOKENS],state='readonly',width=32); choice.pack(padx=12,pady=5)
+                result=[]
+                def accept():
+                    if value.get()=='Auto':
+                        messagebox.showinfo('Category','Choose a supported category for this model.',parent=d);return
+                    result.append(value.get());d.destroy()
+                ttk.Button(d,text='OK',command=accept).pack(side='left',padx=12,pady=10)
+                ttk.Button(d,text='Cancel',command=d.destroy).pack(side='right',padx=12,pady=10)
+                app.wait_window(d)
+                if not result:return
+                categories[str(p)]=result[0]
         rows, additions, files=prepare(paths,categories)
         summary='\n'.join(f"{r['ship_id']} — {r['name']} ({r['category']}, {r['length_m']} m)" for r in additions)
         if not messagebox.askyesno('Import new vessel models',summary+'\n\nImport into Studio only? New catalogue entries are disabled until you review their settings. Existing resources will not be overwritten with different content.',parent=app): return
         backup=commit(rows,additions,files)
         app.vessel_tab.sync_route()
-        messagebox.showinfo('Import complete',f'{len(additions)} vessels imported.\nReview speed, wake and enabled settings in Vessel catalogue.\nOpen Vessel Lighting Manager to classify models.\nBackup: {backup}',parent=app)
+        messagebox.showinfo('Import complete',f'{len(additions)} vessels imported.\nKnown geometry receives smoke defaults automatically. Unknown geometry needs visual funnel positioning.\nReview speed, wake and enabled settings in Vessel catalogue. Open Vessel Lighting Manager for family recognition and activation.\nBackup: {backup}',parent=app)
     except Exception as e: messagebox.showerror('Vessel import',str(e),parent=app)

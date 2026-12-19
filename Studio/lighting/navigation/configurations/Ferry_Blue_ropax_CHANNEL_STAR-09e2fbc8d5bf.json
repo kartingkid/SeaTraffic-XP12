@@ -1,0 +1,40 @@
+{
+    "schema_version": 1,
+    "editor_version": "H2.3e.1",
+    "model": "Ferry_Blue_ropax_CHANNEL_STAR.obj",
+    "model_sha256": "09e2fbc8d5bfeb4ba94ccad87190ce7aa72b4004d2ed213b9e4588551a7f5d42",
+    "geometry_sha256": "112e4ea33470d42e9943ca966cc53c44793531705274d7a506630f4f1e020519",
+    "profile_id": "LF004",
+    "configuration": {
+        "lights": {
+            "port": [
+                -14.7,
+                14.6,
+                94.0
+            ],
+            "starboard": [
+                14.7,
+                14.6,
+                94.0
+            ],
+            "forward_masthead": [
+                0.0,
+                15.7,
+                17.6
+            ],
+            "aft_masthead": [
+                0.0,
+                29.97,
+                55.55
+            ],
+            "stern": [
+                0.0,
+                8.41,
+                180.1
+            ],
+            "all_round_white": null
+        },
+        "mirror_navigation": true,
+        "keep_centred": true
+    }
+}

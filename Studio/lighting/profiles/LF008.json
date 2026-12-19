@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "profile_id": "LF008",
+  "family": "Cruise Liner B",
+  "status": "PROVISIONAL",
+  "geometry_sha256": "2ac674e4be378cd36963a5c9f62fd7a07c737c388fe0d51e1ddec8c1b1635eed",
+  "fingerprint_method": "OBJ8-VT-IDX-TRIS-v1",
+  "defaults": {
+    "port": [
+      -16.970501265280692,
+      24.579839372483306,
+      144.77206114552325
+    ],
+    "starboard": [
+      16.970501265280692,
+      24.579839372483306,
+      144.77206114552325
+    ],
+    "forward_masthead": [
+      0.0,
+      20.705259399143227,
+      20.62029593731139
+    ],
+    "aft_masthead": [
+      0.0,
+      49.45217025728366,
+      133.68303990939174
+    ],
+    "stern": [
+      0.0,
+      12.61965814767948,
+      293.9771694049525
+    ],
+    "all_round_white": null
+  },
+  "optional_positions": {},
+  "reference_model": "Cunard_cruise_QUEEN_VICTORIA.obj",
+  "external_lights": [],
+  "operational_lights": []
+}

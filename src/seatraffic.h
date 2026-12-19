@@ -83,7 +83,7 @@
 #define WAKE_MED 20		/* Draw medium wake for ships this large (semilen) [m] */
 #define WAKE_BIG 40		/* Draw large  wake for ships this large (semilen) [m] */
 #define LIBRARY_PREFIX "marginal/seatraffic/"	/* library names */
-#define LIBRARY_TOKEN_MAX 8 	/* token size */
+#define LIBRARY_TOKEN_MAX 16 	/* token size */
 
 #ifdef DEBUG
 #  define DO_ACTIVE_LIST
@@ -94,7 +94,7 @@
 /* Kinds of ships we recognise */
 typedef enum	/* use -fshort-enums with gcc */
 {
-    leisure, tourist, cruise, ped_sml, ped_med, veh_sml, veh_med, veh_big, cargo, tanker,
+    leisure, tourist, cruise, ped_sml, ped_med, veh_sml, veh_med, veh_big, cargo, tanker, fishing, military, tug, service,
     ship_kind_count
 } ship_kind_t;
 
@@ -117,6 +117,11 @@ static const icon_library_t default_icon_library[] =    // nst0022 2.1
   {veh_big,	"Resources/plugins/SeaTraffic/icon_veh_big.png"},
   {cargo,	  "Resources/plugins/SeaTraffic/icon_cargo.png"  },
   {tanker,	"Resources/plugins/SeaTraffic/icon_tanker.png" },
+    /* New catalogue kinds use existing safe generic icons when no individual icon exists. */
+    {fishing, "Resources/plugins/SeaTraffic/icon_power.png"},
+    {military,"Resources/plugins/SeaTraffic/icon_power.png"},
+    {tug,     "Resources/plugins/SeaTraffic/icon_power.png"},
+    {service, "Resources/plugins/SeaTraffic/icon_power.png"},
 };
 
 

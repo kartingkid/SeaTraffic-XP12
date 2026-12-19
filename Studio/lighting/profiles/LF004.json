@@ -3,7 +3,7 @@
   "profile_id": "LF004",
   "family": "RoPax",
   "status": "PROVISIONAL",
-  "reference_model": "Ferry_Blue_ropax_CHANNEL_STAR.obj",
+  "reference_model": "PO_Ferries_ropax_SPIRIT_OF_BRITAIN.obj",
   "fingerprint_method": "OBJ8-VT-IDX-TRIS-v1",
   "geometry_sha256": "112e4ea33470d42e9943ca966cc53c44793531705274d7a506630f4f1e020519",
   "defaults": {

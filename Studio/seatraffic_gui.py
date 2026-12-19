@@ -50,7 +50,7 @@ for _mod in ('numpy', 'PIL'):
         break
 HAVE_RENDER = RENDER_MISSING is None
 
-APP_NAME = 'SeaTraffic Route Studio v3.2'
+APP_NAME = 'SeaTraffic Route Studio v3.3'
 NAVY, ACCENT, BG, PANEL = '#14213d', '#2a6fdb', '#eef1f6', '#ffffff'
 TEXT, MUTED, LINE = '#1d2433', '#6b7790', '#d5dbe6'
 OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
@@ -1187,7 +1187,7 @@ class VesselTab(ttk.Frame):
             messagebox.showinfo(APP_NAME, 'Wake objects are supporting resources, not vessel models.', parent=self)
             return
         self.settings['last_vessel_dir'] = os.path.dirname(files[0])
-        guesses = {p: core.guess_type_from_name(p) for p in files}          # generator names etc. are recognised
+        guesses = {p: core.guess_model_type(p) for p in files}          # generator names etc. are recognised
         unknown = [p for p in files if not guesses[p]]
         chosen = None
         if unknown:
@@ -1474,10 +1474,12 @@ class App(tk.Tk):
         m.add_cascade(label='Routes', menu=menu)
         menu = tk.Menu(m, tearoff=0)
         menu.add_command(label='Vessel catalogue...', command=lambda: dep.catalogue(self))
+        menu.add_command(label='Vessel assignment report...', command=lambda: __import__('seatraffic_assignment_report').open_report(self))
         menu.add_command(label='Import new vessel models...', command=self.import_new_vessel_models)
         menu.add_command(label='Import plugin vessel resources...', command=self.import_vessel_resources)
         menu.add_separator()
         menu.add_command(label='Vessel Lighting Manager...', command=self.edit_lighting)
+        menu.add_command(label='Vessel Funnel & Smoke Editor...', command=lambda: __import__('seatraffic_smoke').open_manager(self))
         m.add_cascade(label='Vessels', menu=menu)
         menu = tk.Menu(m, tearoff=0)
         menu.add_command(label='Import TXT / KMZ / KML...', accelerator='Ctrl+I', command=self.cmd_import)
@@ -1499,6 +1501,7 @@ class App(tk.Tk):
         from seatraffic_help import open_help, TOPICS
         menu.add_command(label='Quick Start Guide', command=lambda: open_help(self, 5))
         menu.add_command(label='Complete User and Technical Manual', command=lambda: open_help(self))
+        menu.add_command(label='Animated Smoke and Fleet (v3.3)', command=lambda: __import__('seatraffic_help').open_v33_help(self))
         topics = tk.Menu(menu, tearoff=0)
         for label, page in TOPICS:
             topics.add_command(label=label, command=lambda n=page: open_help(self, n))
@@ -2644,7 +2647,9 @@ class App(tk.Tk):
             folder = filedialog.askdirectory(parent=self, title='Select installed SeaTraffic plugin', initialdir=os.path.expanduser('~/X-Plane 12/Resources/plugins/SeaTraffic'))
             if not folder: return
             files = dep.vessel_plan(folder)
-            if not messagebox.askyesno(APP_NAME, 'Deploy vessel catalogue and %d source files (including catalogue), plus generated lighting assets, to:\n%s\n\nInstalled routes and route settings are preserved. Close X-Plane first. Existing affected files will be backed up.' % (len(files),folder), parent=self): return
+            smoke_count=sum(p in dep.SMOKE_ASSETS for p in files)
+            smoke_summary=('\nSmoke: vessel_smoke.csv and %d particle resources.' % smoke_count) if Path('vessel_smoke.csv') in files else '\nSmoke: no configuration present.'
+            if not messagebox.askyesno(APP_NAME, 'Deploy vessel catalogue and %d source files (including catalogue), plus generated lighting assets, to:\n%s\n\nInstalled routes and route settings are preserved. Close X-Plane first. Existing affected files will be backed up.' % (len(files),folder)+smoke_summary, parent=self): return
             backup = dep.deploy_vessels(folder)
             messagebox.showinfo(APP_NAME, 'Vessel deployment verified. Backup: '+str(backup), parent=self)
         except Exception as e: messagebox.showerror(APP_NAME, str(e), parent=self)

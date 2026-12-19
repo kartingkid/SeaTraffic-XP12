@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from PIL import Image, ImageTk
 ROOT = Path(__file__).resolve().parent / 'docs' / 'manual'
-TOPICS = [('Getting started', 9), ('Workspaces and regions',17), ('Import and export',19), ('Route creation and editing',21), ('Vessel catalogue',27), ('Vessel assignments',32), ('Route settings and wakes',29), ('Terminal alignment and docking',33), ('Navigation lighting',39), ('Vessel illumination',41), ('Visibility and tracking',45), ('Deployment and recovery',49), ('Little Navmap',52)]
+TOPICS = [('Getting started', 9), ('Workspaces and regions',17), ('Import and export',19), ('Route creation and editing',21), ('Vessel catalogue',27), ('Vessel assignments',32), ('Route settings and wakes',29), ('Terminal alignment and docking',33), ('Navigation lighting',39), ('Vessel illumination',41), ('Visibility and tracking',45), ('Deployment and recovery',49), ('Little Navmap',52), ('Scheduling and seasonal operation',63), ('Animated smoke and fleet',64), ('Funnel geometry editor',65), ('Vessel assignment report',68)]
 LEGACY_PAGE_MAP = {1: 1, 5: 8, 9: 14, 17: 22, 19: 24, 21: 26, 25: 30, 27: 33, 29: 34, 32: 37, 33: 40, 39: 47, 41: 49, 42: 45, 45: 53, 49: 52, 51: 56, 52: 57, 53: 58, 54: 59}
 def open_help(parent, page=1):
     page = LEGACY_PAGE_MAP.get(page, page)
@@ -13,7 +13,7 @@ def open_help(parent, page=1):
         entries=json.loads((ROOT/'index.json').read_text(encoding='utf-8'))
     except Exception as exc:
         messagebox.showerror('Studio Help',str(exc),parent=parent); return
-    w=tk.Toplevel(parent); w.title('SeaTraffic Studio — User and Technical Manual'); w.geometry(f'{min(1250,w.winfo_screenwidth()-60)}x{min(900,w.winfo_screenheight()-100)}'); w.transient(parent)
+    w=tk.Toplevel(parent); w.title('SeaTraffic Studio — User and Technical Manual, Edition 3'); w.geometry(f'{min(1250,w.winfo_screenwidth()-60)}x{min(900,w.winfo_screenheight()-100)}'); w.transient(parent)
     oldgrab=parent.grab_current()
     if oldgrab: w.grab_set()
     def close():
@@ -52,3 +52,8 @@ def open_help(parent, page=1):
         nonlocal pending
         pending=None; draw()
     ttk.Button(bar,text='Previous',command=lambda:go(current-1)).pack(side='left'); ttk.Button(bar,text='Next',command=lambda:go(current+1)).pack(side='left'); ttk.Label(bar,text='Search:').pack(side='left',padx=(12,3)); ttk.Entry(bar,textvariable=query,width=24).pack(side='left'); ttk.Button(bar,text='Clear',command=lambda:query.set('')).pack(side='left'); z=ttk.Combobox(bar,textvariable=zoom,values=['Fit width','75%','100%','125%','150%'],state='readonly',width=10); z.pack(side='left',padx=8); z.bind('<<ComboboxSelected>>',lambda e:draw()); ttk.Button(bar,text='Close',command=close).pack(side='right'); ttk.Label(w,textvariable=status,padding=5).pack(fill='x'); query.trace_add('write',search); listing.bind('<<ListboxSelect>>',select); canvas.bind('<Configure>',resize); canvas.bind('<Button-4>',lambda e:canvas.yview_scroll(-3,'units')); canvas.bind('<Button-5>',lambda e:canvas.yview_scroll(3,'units')); search(); w.update_idletasks(); go(current)
+
+
+def open_v33_help(parent):
+    """Open the animated smoke chapter of the unified Edition 3 manual."""
+    open_help(parent,64)

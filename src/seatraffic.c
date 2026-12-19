@@ -8,6 +8,7 @@
 
 #include "seatraffic.h"
 #include "vessels.h"
+#include "vessel_smoke.h"
 #include "assignments.h"
 #include "route_settings.h"
 #include "route_schedule.h"
@@ -50,11 +51,13 @@ typedef enum // nst0022 2.1
   menu_index_item1,
   menu_index_item2,
   menu_index_item3,
-  menu_index_wakes
+  menu_index_wakes,
+  menu_index_smoke
 }
   menu_index_t;
 
 static int st_show_wakes = 1;
+static int st_show_smoke = 1;
 static char mypath[PATH_MAX], *relpath;
 
 /* Stage 54E.7f: validated map icon resources. */
@@ -77,6 +80,11 @@ const ship_t ships[ship_kind_count] =
     { 10, 76, "veh/big" },	/* ~19.5 knots */
     {  8, 95, "cargo"   },	/* ~15.5 knots */
     {  8,125, "tanker"  },	/* ~15.5 knots */
+    /* Explicit catalogue dimensions/speed still override these defaults. */
+    {  5, 15, "fishing" },
+    { 10, 65, "military"},
+    {  5, 15, "tug"     },
+    {  6, 20, "service" },
 };
 
 
@@ -317,7 +325,7 @@ static int st_telemetry_count(void *refcon)
 {
     (void)refcon;
     if (!plugin_enabled || !done_init || ships_suspended) return 0;
-
+    
     int n=0;
     for (active_route_t *a=active_routes; a && n<ST_TELEMETRY_MAX; a=a->next)
         if (!a->schedule_hidden && st_track_visible(a)) ++n;
@@ -656,6 +664,20 @@ static int st_side_speed_ready(const active_route_t *a, float speed)
  * Stage 54F.4b:
  * Independent outward-spreading ripple wakes.
  */
+/* Start moving ripple pairs before full cruising speed.  Attached hull-side
+ * foam retains its accepted 98% gate.  The common two-knot minimum, wake
+ * enable, rendering range, berth state, lifetime and instance limits remain
+ * unchanged.  Use the effective route/catalogue cruising speed. */
+#define ST_RIPPLE_START_FRACTION 0.75f
+
+static int st_ripple_speed_ready(const active_route_t *a, float speed)
+{
+    float cruise = st_vessel_speed_mps(a);
+    return isfinite(cruise) && isfinite(speed) && cruise > 0.0f &&
+           speed >= ST_TRAIL_MIN_SPEED &&
+           speed >= ST_RIPPLE_START_FRACTION * cruise;
+}
+
 #define ST_RIPPLE_PAIRS          12
 #define ST_RIPPLE_INTERVAL       2.0f
 #define ST_RIPPLE_LIFETIME       24.0f
@@ -1486,7 +1508,7 @@ static void st_wake_trails_update(float now, float view_x, float view_z)
          * Generate outward-spreading ripple pairs.
          * This is independent of stern patch timing.
          */
-        if (side_ready)
+        if (st_ripple_speed_ready(a, speed))
             st_ripple_spawn(t, a, now);
 
         if (now-t->last_spawn<ST_TRAIL_INTERVAL) continue;
@@ -3861,6 +3883,8 @@ float	drawships(float  in_elapsed_since_last_call,                // nst0022
     view_x=XPLMGetDataf(ref_view_x);
     view_z=XPLMGetDataf(ref_view_z);
 
+    if (st_show_smoke)
+        st_smoke_begin(relpath);
     // nst0022 rendering is not relevant anymore, because we use instancing
     //if (render_pass == 1)		/* reflections */
     //{
@@ -3884,6 +3908,9 @@ float	drawships(float  in_elapsed_since_last_call,                // nst0022
             {
                 //XPLMDrawObjects(*a->object_ref, 1, &(a->drawinfo), is_night, 1); // nst0022
                 XPLMInstanceSetPosition(a->instance_ref_ship, &(a->drawinfo), &dummy);  // nst0022
+                if (st_show_smoke && (inwakerange(a->drawinfo.x-view_x,a->drawinfo.z-view_z) ||
+                    hypotf(a->drawinfo.x-view_x,a->drawinfo.z-view_z) < 8000.0f))
+                    st_smoke_update(a, st_vessel_actual_speed_mps(a), hypotf(a->drawinfo.x-view_x,a->drawinfo.z-view_z));
 
                 int in_wakerange = inwakerange(a->drawinfo.x - view_x, a->drawinfo.z - view_z);
 
@@ -3960,6 +3987,8 @@ float	drawships(float  in_elapsed_since_last_call,                // nst0022
     if (drawtime>drawmax) { drawmax=drawtime; }
     //if (!render_pass) { last_frame = 0; }	/* In DEBUG recalculate while paused for easier debugging / profiling */
 #endif
+    if (st_show_smoke)
+        st_smoke_end();
 //  return 1; // nst0022
 	return -1.0; // -1.0 executes every 1 frame
 }
@@ -4853,6 +4882,14 @@ static void menuhandler(void * inMenuRef,
             st_trails_clear_all();
         put_prefs();
         break;
+    case menu_index_smoke:
+        st_show_smoke = !st_show_smoke;
+        XPLMCheckMenuItem(my_menu_id, menu_index_smoke,
+            st_show_smoke ? xplm_Menu_Checked : xplm_Menu_Unchecked);
+        if (!st_show_smoke)
+            st_smoke_shutdown();
+        put_prefs();
+        break;
   }
 }
 
@@ -4930,6 +4967,7 @@ static void put_prefs()
         fh,
         "%d%d%d\n"
         "show_wakes=%d\n"
+        "show_smoke=%d\n"
         "labels_enabled=%d\n"
         "label_show_runtime=%d\n"
         "label_show_name=%d\n"
@@ -4942,6 +4980,7 @@ static void put_prefs()
         (int)current2,
         (int)current3,
         st_show_wakes,
+        st_show_smoke,
         st_labels_enabled,
         st_label_show_runtime,
         st_label_show_name,
@@ -5000,6 +5039,7 @@ static void get_prefs()
     check3 = xplm_Menu_Checked;
 
     st_show_wakes = 1;
+    st_show_smoke = 1;
     st_labels_enabled       = 1;
     st_label_show_runtime   = 1;
     st_label_show_name      = 1;
@@ -5068,6 +5108,9 @@ static void get_prefs()
             if (strcmp(key, "show_wakes") == 0)
                 st_show_wakes = value;
 
+            else if (strcmp(key, "show_smoke") == 0)
+                st_show_smoke = value;
+
             else if (strcmp(key, "labels_enabled") == 0)
                 st_labels_enabled = value;
 
@@ -5112,6 +5155,9 @@ static void get_prefs()
 
     XPLMCheckMenuItem(my_menu_id, menu_index_wakes,
         st_show_wakes ? xplm_Menu_Checked : xplm_Menu_Unchecked);
+
+    XPLMCheckMenuItem(my_menu_id, menu_index_smoke,
+        st_show_smoke ? xplm_Menu_Checked : xplm_Menu_Unchecked);
 
     check1_old = check1;
     check2_old = check2;
@@ -5669,6 +5715,7 @@ static void st_map_destroy(void)
 
 PLUGIN_API void XPluginStop(void)
 {
+    st_smoke_shutdown();
     st_labels_unregister();
 
     /* No callbacks may access model or route data after this point. */
@@ -5761,6 +5808,7 @@ PLUGIN_API int XPluginEnable(void)
 
 PLUGIN_API void XPluginDisable(void)
 {
+    st_smoke_shutdown();
     plugin_enabled = 0;
 
     st_labels_unregister();
@@ -5807,6 +5855,7 @@ PLUGIN_API void XPluginReceiveMessage(XPLMPluginID inFrom, long inMessage, void 
         XPLMAppendMenuItem(my_menu_id, "Map: draw icons", (void *)menu_index_item2, 0);
         XPLMAppendMenuItem(my_menu_id, "Map: draw labels", (void *)menu_index_item3, 0);
         XPLMAppendMenuItem(my_menu_id, "Show wakes", (void *)menu_index_wakes, 0);
+        XPLMAppendMenuItem(my_menu_id, "Show smoke", (void *)menu_index_smoke, 0);
         get_prefs();
         st_load_visibility();
 

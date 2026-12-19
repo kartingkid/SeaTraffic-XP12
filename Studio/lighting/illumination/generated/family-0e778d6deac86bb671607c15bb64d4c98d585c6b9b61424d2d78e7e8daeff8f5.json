@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "family": "0e778d6deac86bb671607c15bb64d4c98d585c6b9b61424d2d78e7e8daeff8f5",
+  "size": [
+    1024,
+    1024
+  ],
+  "mask_sha256": "13212371260c3e490323c6b88ebc35867c83cc1583966599d5e11311bc6f4aa3",
+  "reference": "Cunard_cruise_QUEEN_MARY_2.obj"
+}

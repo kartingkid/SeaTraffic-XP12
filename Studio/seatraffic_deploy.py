@@ -74,6 +74,7 @@ def plan():
         check_ship(row); files.update(resources(ws.ROOT,row))
     for row in tables['route_assignments.csv']:
         if row.get('enabled') not in ('0','1'): raise ValueError('Invalid assignment enabled flag')
+    files.update(ws.ROOT/p for p in smoke_paths(ws.ROOT))
     return sorted(p.relative_to(ws.ROOT) for p in files)
 
 def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -83,9 +84,23 @@ RESOURCE_EXT = {'.obj','.png','.dds','.jpg','.jpeg','.bmp','.tga','.webp'}
 def resource_paths(root):
     return {p.relative_to(root) for p in root.iterdir() if p.is_file() and p.suffix.lower() in RESOURCE_EXT} | {p.relative_to(root) for p in (root/'ships').rglob('*') if p.is_file() and p.suffix.lower() in RESOURCE_EXT}
 
+SMOKE_ASSETS = {Path('smoke')/(profile+'_'+str(level)+ext) for profile in ('marine_diesel','light_diesel','heavy_diesel','steam') for level in (10,50,100) for ext in ('.obj','.pss')} | {Path('smoke/marine_smoke.png')}
+
+def smoke_paths(root):
+    config=managed(root,'vessel_smoke.csv')
+    if not config.exists(): return set()
+    from seatraffic_smoke import load
+    rows=load(config)
+    with managed(root,'ships.csv').open(newline='',encoding='utf-8-sig') as stream:
+        ids={r['ship_id'] for r in csv.DictReader(stream)}
+    if any(r['vessel_id'] not in ids for r in rows): raise ValueError('Smoke configuration references unknown vessel')
+    present={p for p in SMOKE_ASSETS if managed(root,p).is_file()}
+    if present!=SMOKE_ASSETS: raise ValueError('Incomplete workspace smoke assets')
+    return {Path('vessel_smoke.csv')} | present
+
 def managed(root, rel):
     rel=Path(rel)
-    if not (str(rel) in (*NAMES, "visibility.conf") or (rel.suffix.lower() in RESOURCE_EXT and (len(rel.parts)==1 or rel.parts[0]=='ships'))):
+    if not (str(rel) in (*NAMES, "visibility.conf", "vessel_smoke.csv") or rel in SMOKE_ASSETS or (rel.suffix.lower() in RESOURCE_EXT and (len(rel.parts)==1 or rel.parts[0]=='ships'))):
         raise ValueError('Unmanaged file: '+str(rel))
     p=safe(root,rel)
     if any(q.is_symlink() for q in [p,*p.parents] if q != root and q.is_relative_to(root)):
@@ -160,6 +175,13 @@ def region_prefix(root):
 
 def deploy(target, files):
     target=target_check(target)
+    files=sorted(set(map(Path,files)) | smoke_paths(ws.ROOT))
+    if Path('vessel_smoke.csv') in files:
+        for p in SMOKE_ASSETS:
+            installed=managed(target,p)
+            if p not in files and not installed.is_file(): raise ValueError('Missing installed smoke asset: '+str(p))
+            if p in files and installed.exists() and digest(installed)!=digest(managed(ws.ROOT,p)):
+                raise ValueError('Installed smoke asset differs; refusing overwrite: '+str(p))
     after={str(p):digest(managed(ws.ROOT,p)) for p in files}
     import seatraffic_lighting as lighting
     if lighting.enabled():
@@ -205,16 +227,19 @@ def vessel_plan(target):
                 raise ValueError('Assigned vessel identity changed: '+sid)
             if row.get('enabled')=='1' and newships[sid]['enabled']!='1':
                 raise ValueError('Assigned vessel disabled: '+sid)
-    return sorted(files)
+    return sorted(files | smoke_paths(ws.ROOT))
 
 def deploy_vessels(target):
     target = target_check(target)
-    files = vessel_plan(target)
+    files = sorted(set(vessel_plan(target)) | smoke_paths(ws.ROOT))
+    for p in SMOKE_ASSETS.intersection(files):
+        installed=managed(target,p)
+        if installed.exists() and digest(installed)!=digest(managed(ws.ROOT,p)): raise ValueError("Installed smoke asset differs: "+str(p))
     import seatraffic_lighting as lighting
     with tempfile.TemporaryDirectory(prefix='StudioVessels-') as tmp:
         stage = Path(tmp)
         after = lighting.stage_deployment(stage, files)
-        if any(k != 'ships.csv' and Path(k).suffix.lower() not in RESOURCE_EXT for k in after):
+        if any(k not in ('ships.csv','vessel_smoke.csv') and Path(k) not in SMOKE_ASSETS and Path(k).suffix.lower() not in RESOURCE_EXT for k in after):
             raise ValueError('Unexpected vessel deployment file')
         return transaction(target, stage, after, 'Vessels-'+region_prefix(target), operation='vessels')
 
@@ -390,22 +415,33 @@ def assignments(app,route,db):
 
 def catalogue(app, model=None, category=None):
     d=tk.Toplevel(app); d.title('Vessel catalogue'); d.transient(app); d.grab_set()
-    data=ws.rows('ships.csv'); fields=ws.FIELDS['ships.csv']; variables={k:tk.StringVar() for k in fields}
-    combo=ttk.Combobox(d,state='readonly',values=[r['ship_id']+' — '+r['name'] for r in data],width=55); combo.grid(row=0,columnspan=2,padx=10,pady=8)
+    original_data=ws.rows('ships.csv')
+    data=sorted(original_data,key=lambda r:(r['ship_id'].casefold(),r['name'].casefold()))
+    fields=ws.FIELDS['ships.csv']; variables={k:tk.StringVar() for k in fields}
+    from seatraffic_vessel_picker import vessel_files
+    models={p.resolve() for p in vessel_files(ws.ROOT/'ships')} if (ws.ROOT/'ships').is_dir() else set()
+    registered={(ws.ROOT/r['model']).resolve() for r in data}
+    missing=sum(not (ws.ROOT/r['model']).is_file() for r in data)
+    summary=f"{len(data)} registered vessels | {len(models-registered)} unregistered models"
+    if missing: summary+=f" | {missing} registered model(s) missing"
+    ttk.Label(d,text=summary).grid(row=0,columnspan=2,padx=10,pady=(8,0))
+    combo=ttk.Combobox(d,state='readonly',values=[r['ship_id']+' — '+r['name'] for r in data],width=55,
+                       height=max(1,min(20,len(data))))
+    combo.grid(row=1,columnspan=2,padx=10,pady=8)
     def load(event=None):
         i=combo.current()
         if i>=0:
             for k in fields: variables[k].set(data[i].get(k,''))
     combo.bind('<<ComboboxSelected>>',load)
-    for i,k in enumerate(fields,1):
+    for i,k in enumerate(fields,2):
         ttk.Label(d,text=k.replace('_',' ')).grid(row=i,column=0,sticky='w',padx=10)
-        choices={'category':core.TYPE_TOKENS,'wake_size':['auto','small','medium','large'],'enabled':['0','1'],'wake_enabled':['0','1']}.get(k)
+        choices={'category':['Auto',*core.TYPE_TOKENS],'wake_size':['auto','small','medium','large'],'enabled':['0','1'],'wake_enabled':['0','1']}.get(k)
         widget=ttk.Combobox(d,textvariable=variables[k],values=choices,state='readonly',width=48) if choices else ttk.Entry(d,textvariable=variables[k],width=50)
         widget.grid(row=i,column=1,padx=10,pady=3)
     def new():
         used={r['ship_id'] for r in data}; n=1
         while 'ST%04d'%n in used: n+=1
-        for k in fields: variables[k].set({'ship_id':'ST%04d'%n,'category':category or 'cargo','wake_size':'auto','wake_enabled':'1','enabled':'1'}.get(k,''))
+        for k in fields: variables[k].set({'ship_id':'ST%04d'%n,'category':category or 'Auto','speed_knots':'Auto','wake_size':'auto','wake_enabled':'1','enabled':'0'}.get(k,''))
         if model and ws.inside(model): variables['model'].set(str(Path(model).resolve().relative_to(ws.ROOT.resolve()))); variables['name'].set(Path(model).stem)
         combo.set('New vessel')
     def browse():
@@ -415,13 +451,51 @@ def catalogue(app, model=None, category=None):
         if p:
             if not ws.inside(p): messagebox.showerror('Catalogue','Copy model and textures into workspace first.',parent=d); return
             variables['model'].set(str(Path(p).resolve().relative_to(ws.ROOT.resolve())))
+            if combo.current()<0:
+                if not variables['name'].get():variables['name'].set(Path(p).stem)
+                if variables['category'].get()=='Auto' and core.guess_model_type(p):
+                    # Keep 'Auto' selected; concrete type is resolved at save.
+                    pass
     def save():
         try:
-            row={k:v.get().strip() for k,v in variables.items()}; check_ship(row); resources(ws.ROOT,row)
+            row={k:v.get().strip() for k,v in variables.items()}
+            model_path=managed(ws.ROOT,row['model'])
+            if row['category']=='Auto':
+                row['category']=core.guess_model_type(model_path)
+                if row['category'] is None:raise ValueError('Auto cannot identify category; select one explicitly')
+            if row['speed_knots'].lower()=='auto':
+                row['speed_knots']=f"{core.TYPE_BY_TOKEN[row['category']].speed*core.MS_TO_KNOTS:.2f}"
+            if not row['length_m'] or not row['beam_m']:
+                beam,_,length=core.load_obj8(str(model_path)).dims
+                if not row['length_m']:row['length_m']=f'{length:.3f}'
+                if not row['beam_m']:row['beam_m']=f'{beam:.3f}'
+            check_ship(row); resources(ws.ROOT,row)
             i=combo.current()
             if i>=0 and row['ship_id']!=data[i]['ship_id']: raise ValueError('Existing ship ID cannot be changed')
             if i<0 and any(r['ship_id']==row['ship_id'] for r in data): raise ValueError('Duplicate ship ID')
-            ws.write('ships.csv',[r for r in data if r['ship_id']!=row['ship_id']]+[row]); d.destroy()
+            if ws.rows('ships.csv')!=original_data:raise ValueError('Catalogue changed; reopen editor')
+            import seatraffic_smoke as smoke
+            import seatraffic_fleet as fleet
+            old_smoke=smoke.load(ws.ROOT/'vessel_smoke.csv')
+            if i>=0 and data[i]['model']!=row['model'] and any(r['vessel_id']==row['ship_id'] for r in old_smoke):
+                raise ValueError('Existing smoke geometry must be reviewed before changing model')
+            new=[r for r in original_data if r['ship_id']!=row['ship_id']]+[row]
+            if i<0:
+                with tempfile.TemporaryDirectory(dir=ws.ROOT.parent) as tmp:
+                    stage=Path(tmp)
+                    keys=list(dict.fromkeys(fields+[k for r in data for k in r]))
+                    with (stage/'ships.csv').open('w',newline='',encoding='utf-8') as stream:
+                        writer=csv.DictWriter(stream,fieldnames=keys);writer.writeheader();writer.writerows(new)
+                    auto,_=fleet.missing_defaults([row],ws.ROOT,old_smoke,smoke.read_templates(ws.ROOT/'smoke_geometry_defaults.json'))
+                    planned=['ships.csv']
+                    if auto:
+                        if any(not (ws.ROOT/p).is_file() for p in SMOKE_ASSETS):raise ValueError('Incomplete smoke resources')
+                        smoke.save(stage/'vessel_smoke.csv',old_smoke+auto);planned.append('vessel_smoke.csv')
+                    transaction(ws.ROOT,stage,{r:digest(stage/r) for r in planned},'Catalogue-')
+            else:
+                new=[{**data[i],**r} if r['ship_id']==row['ship_id'] else r for r in new]
+                ws.write('ships.csv',new)
+            d.destroy()
         except Exception as e: messagebox.showerror('Catalogue',str(e),parent=d)
     bar=ttk.Frame(d); bar.grid(columnspan=2,pady=10)
     for label,cmd in [('New',new),('Browse model',browse),('Save locally',save),('Cancel',d.destroy)]: ttk.Button(bar,text=label,command=cmd).pack(side='left')

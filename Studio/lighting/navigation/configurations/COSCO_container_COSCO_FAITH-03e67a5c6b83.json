@@ -1,0 +1,40 @@
+{
+    "schema_version": 1,
+    "editor_version": "H2.3e.1",
+    "model": "COSCO_container_COSCO_FAITH.obj",
+    "model_sha256": "03e67a5c6b8327c38993916e7b7f216939baf456566f3beb170b7470d39889cf",
+    "geometry_sha256": "4464e707ddee08cef23666bb5cad7ef16142e68c8b7d9bcc16edd4e661442bb7",
+    "profile_id": "LF005",
+    "configuration": {
+        "lights": {
+            "port": [
+                -15.936950694608123,
+                11.773631177612332,
+                99.38613861386139
+            ],
+            "starboard": [
+                15.936950694608123,
+                11.773631177612332,
+                99.38613861386139
+            ],
+            "forward_masthead": [
+                0.0,
+                20.07274431671764,
+                14.662957690911634
+            ],
+            "aft_masthead": [
+                0.0,
+                41.89446439348892,
+                153.07630610387457
+            ],
+            "stern": [
+                0.0,
+                11.77887272727273,
+                210.04560674731144
+            ],
+            "all_round_white": null
+        },
+        "mirror_navigation": true,
+        "keep_centred": true
+    }
+}

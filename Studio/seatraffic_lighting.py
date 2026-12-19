@@ -9,9 +9,9 @@ def enabled():
     p=ROOT/'enabled.json'
     return json.loads(p.read_text()) if p.exists() else {}
 
-def stage_deployment(stage, files):
+def stage_deployment(stage, files, settings=None):
     import seatraffic_deploy as dep
-    settings=enabled()
+    settings=enabled() if settings is None else dict(settings)
     registered={r['model'] for r in ws.rows('ships.csv')}
     for rel in settings:
         if rel not in registered: raise ValueError('Lighting selection no longer in catalogue: '+rel)

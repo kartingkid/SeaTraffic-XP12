@@ -1,6 +1,6 @@
 # SeaTraffic Studio
 
-Optional standalone configurator for SeaTraffic v3.2. Studio edits and previews configuration; the plugin delivers it in X-Plane. Ordinary SeaTraffic users do not need Studio.
+Optional standalone configurator for SeaTraffic v3.3. Studio edits and previews configuration; the plugin delivers it in X-Plane. Ordinary SeaTraffic users do not need Studio.
 
 Tested locally with Python 3.13.5 on Debian 13. Install Python with Tk support, then from the Studio directory run:
 
@@ -15,4 +15,11 @@ Dependency installation in a fresh environment remains a release acceptance chec
 
 Keep workspace/, regions/, backups/, osm_cache/ and deployment_tests/ out of public source control. The application also stores preferences and map tiles under ~/.seatraffic_gui. Internet access is needed for uncached online maps and OSM downloads.
 
-Software licence: LGPL 2.1, subject to inherited-source review. Artwork and route data have separate terms. Public release is pending.
+Software licence: LGPL 2.1, subject to inherited-source review. Artwork and route data have separate terms. See the release notes and licensing notices.
+
+## New in v3.3
+
+The standard 18-vessel fleet is preconfigured. See [Animated Smoke and Fleet Guide](V3.3-SMOKE-AND-FLEET.md) and the new Help menu entry. Studio settings and personal routes are not included.
+
+
+**Edition 3 manual:** See SeaTraffic-User-and-Technical-Manual-Edition-3.pdf (also supplied as searchable Studio Help). Clean Studio includes two registered public regions, Worldwide and Great Britain, and the full 18-vessel catalogue. Browse model lists on-disk model files; the catalogue selector lists registered vessels.

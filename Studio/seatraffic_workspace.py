@@ -43,7 +43,7 @@ def import_config(folder):
     if errors or w: raise ValueError('\n'.join((errors+w)[:10]))
     import seatraffic_deploy as dep
     # Stage and validate all incoming files before touching local configuration.
-    paths=set(Path(n) for n in names) | dep.resource_paths(source)
+    paths=set(Path(n) for n in names) | dep.resource_paths(source) | dep.smoke_paths(source)
     with (source/'ships.csv').open(newline='',encoding='utf-8-sig') as f:
         for row in csv.DictReader(f):
             dep.check_ship(row)

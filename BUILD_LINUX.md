@@ -1,6 +1,6 @@
-# Building SeaTraffic v3.2 on Linux
+# Building SeaTraffic v3.3 on Linux
 
-SeaTraffic v3.2 is a community-maintained continuation
+SeaTraffic v3.3 is a community-maintained continuation
 of the original SeaTraffic plugin by Jonathan Harris
 (Marginal).
 
@@ -88,7 +88,7 @@ From the source directory:
 
 The result should be a 64-bit Linux shared object.
 
-The distributed v3.2 binary requires glibc 2.38
+The distributed v3.3 binary requires glibc 2.38
 or later and libGL.so.1. Its direct shared library
 dependencies also include libm.so.6 and libc.so.6.
 These requirements were verified using readelf.
@@ -112,8 +112,8 @@ distribution copy:
 Keep the original debugging binary if required
 for development or troubleshooting.
 
-The v3.2 distribution binary retains debugging
-information. The v3.2 runtime has been accepted
+The v3.3 distribution binary retains debugging
+information. The v3.3 runtime has been accepted
 through functional testing in X-Plane 12.
 
 ## 7. Install the compiled plugin
@@ -151,7 +151,7 @@ separately.
 
 The optional modified Little Xpconnect integration
 is distributed separately. Its existing v3.1
-release assets are unchanged for SeaTraffic v3.2.
+release assets are unchanged for SeaTraffic v3.3.
 
 ## 9. Licensing and attribution
 

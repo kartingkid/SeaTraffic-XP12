@@ -95,7 +95,7 @@ class Editor:
         for label,fn in [('Zoom +',lambda:self.preview_scale(1.25)),('Zoom −',lambda:self.preview_scale(.8)),('Fit',self.preview_fit)]: ttk.Button(nav,text=label,command=fn,width=7).pack(side='left')
         ttk.Checkbutton(nav,text='Pan',variable=self.preview_pan,command=self.pan_mode_changed).pack(side='left')
         self.align_spacer=ttk.Frame(left,height=1); self.align_spacer.pack(fill='x'); self.preview=tk.Canvas(left,bg='#202733',height=420,width=300); self.preview.pack(fill='both',expand=True);  self.preview.bind('<Configure>',self.preview_changed); self.preview.bind('<Button-1>',self.preview_left_down); self.preview.bind('<B1-Motion>',self.preview_left_drag); self.preview.bind('<ButtonRelease-1>',self.preview_left_up)
-
+        
         right=ttk.Frame(panes,padding=4); panes.add(right,weight=2)
         ttk.Label(right,text='TEXTURE EDITOR',font=('TkDefaultFont',11,'bold')).pack(anchor='w')
         tools=ttk.Frame(right); tools.pack(fill='x',pady=3)
@@ -108,7 +108,7 @@ class Editor:
         nav=display
         for label,fn in [('Zoom +',lambda:self.scale(1.25)),('Zoom −',lambda:self.scale(.8)),('Fit',self.fit)]: ttk.Button(nav,text=label,command=fn,width=7).pack(side='left')
         ttk.Checkbutton(nav,text='Pan',variable=self.texture_pan,command=self.pan_mode_changed).pack(side='left')
-
+        
         frame=ttk.Frame(right); frame.pack(fill='both',expand=True); self.canvas=tk.Canvas(frame,bg='#252a30',width=300); sx=ttk.Scrollbar(frame,orient='horizontal',command=self.canvas.xview); sy=ttk.Scrollbar(frame,orient='vertical',command=self.canvas.yview); self.canvas.configure(xscrollcommand=sx.set,yscrollcommand=sy.set); sx.pack(side='bottom',fill='x'); sy.pack(side='right',fill='y'); self.canvas.pack(fill='both',expand=True); self.canvas.bind('<Configure>',self.texture_resized)
         footer=ttk.Frame(root); footer.pack(fill='x',side='bottom',before=panes); ttk.Label(footer,textvariable=self.guidance).pack(anchor='w'); ttk.Label(footer,textvariable=self.window_status).pack(anchor='w'); self.status=tk.StringVar(value='Open a vessel OBJ or inspect a native texture.'); ttk.Label(footer,textvariable=self.status).pack(fill='x'); self.canvas.bind('<Button-1>',self.down); self.canvas.bind('<B1-Motion>',self.drag); self.canvas.bind('<ButtonRelease-1>',self.up); self.canvas.bind('<ButtonPress-3>',self.texture_pan_start); self.canvas.bind('<B3-Motion>',lambda e:self.canvas.scan_dragto(e.x,e.y,gain=1)); self.canvas.bind('<Escape>',lambda e:self.cancel()); root.bind('<Escape>',lambda e:self.cancel())
         for widget,fn in [(self.canvas,self.texture_wheel),(self.preview,self.preview_wheel)]:

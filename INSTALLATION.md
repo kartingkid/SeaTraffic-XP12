@@ -37,4 +37,8 @@ The 30 generic wake files are only part of the resource set; individual vessel w
 
 For source compilation see BUILD_LINUX.md and the Makefile. Back up the installed binary before replacing it. The optional modified Little Xpconnect connector is supplied as a separate v3.1 release asset.
 
-SeaTraffic v3.2 retains compatibility with legacy continuous route settings. See the v3.2 scheduling supplement for timetable configuration.
+SeaTraffic v3.3 retains compatibility with legacy continuous route settings. See the v3.2 scheduling supplement for timetable configuration.
+
+## v3.3 fleet and region compatibility
+
+Install the complete v3.3 runtime, including ships/, smoke/, ships.csv and vessel_smoke.csv. Use SeaTraffic-Regions-v3.3.zip for a regional configuration. Back up personal configuration first. Copy the chosen region's route files and standard ships.csv and vessel_smoke.csv together; do not replace them with older catalogue files. The region package does not replace model or smoke resources. Studio is optional.

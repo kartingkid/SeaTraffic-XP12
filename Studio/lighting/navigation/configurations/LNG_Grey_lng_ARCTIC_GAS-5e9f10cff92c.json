@@ -1,0 +1,40 @@
+{
+    "schema_version": 1,
+    "editor_version": "H2.3e.1",
+    "model": "LNG_Grey_lng_ARCTIC_GAS.obj",
+    "model_sha256": "5e9f10cff92c66468989d624f48bd5fd09777099e119c3566d1db7ecba6bebd3",
+    "geometry_sha256": "566668c7985d4b3bd54cc0cf3326604e6fa857e21f1a0ed93c597db05e3c3f39",
+    "profile_id": "LF002",
+    "configuration": {
+        "lights": {
+            "port": [
+                -22.016181818181817,
+                16.536000000000005,
+                149.30693069306932
+            ],
+            "starboard": [
+                22.016181818181817,
+                16.536000000000005,
+                149.30693069306932
+            ],
+            "forward_masthead": [
+                0.0,
+                24.646234458851694,
+                18.212223410472
+            ],
+            "aft_masthead": [
+                0.0,
+                41.71520740496649,
+                232.08479634356834
+            ],
+            "stern": [
+                0.0,
+                15.68991291655276,
+                259.9353561165026
+            ],
+            "all_round_white": null
+        },
+        "mirror_navigation": true,
+        "keep_centred": true
+    }
+}

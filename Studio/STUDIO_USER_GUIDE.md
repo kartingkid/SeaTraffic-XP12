@@ -1,4 +1,4 @@
-# SeaTraffic Studio — User guide v3.2
+# SeaTraffic Studio — User guide v3.3
 
 ## 1. Initialise your workspace
 
@@ -20,7 +20,7 @@ Select a route from the list or map; search by name or ID. Area overview is limi
 
 Select a route and choose Edit waypoints. Drag ordinary waypoints or a segment to insert a point. Select a point to delete it; use Move protected point for deliberate endpoint or terminal movement. Undo and Redo support local editing. Original route displays the previous geometry for comparison; OSM / Satellite switches the map. Choose Save locally or Save & simulate. Check terminal references after geometry changes.
 
-Use Terminal to configure a waypoint's dwell time, berth heading, alignment time and forward/starboard offsets. Use Settings for route operating settings and Assignments for vessel selection. File → Vessel catalogue manages the shared fleet; File → Import vessel resources imports compatible resources. Choose vessels appropriate for the route and berth.
+Use Terminal to configure a waypoint's dwell time, berth heading, alignment time and forward/starboard offsets. Use Settings for route operating settings and Assignments for vessel selection. Vessels → Vessel catalogue manages the shared fleet; Vessels → Import plugin vessel resources imports compatible resources. Choose vessels appropriate for the route and berth.
 
 Simulate route opens the approximate runtime preview. Choose Vessel, Start at, Playback × (1–60), Loop and Follow. Use Play, Pause, Stop / reset and Step 1s. Check turns, approach, alignment, dwell and departure. This is not collision detection or an exact guarantee of X-Plane behaviour.
 
@@ -45,3 +45,10 @@ Enter both First departure and Last departure in UTC HH:MM, or leave both blank 
 For example, five vessels on a shuttle with a cycle of about 810 minutes and a 180-minute interval can depart at 10:00, 13:00, 16:00 and 19:00 UTC with a 10:00–21:30 departure window. A season of 04-01 to 09-30 restricts new departures. If too few vessels are available, the effective interval increases rather than increasing vessel speed. Check the Studio advisory, save, validate, close X-Plane, deploy and restart.
 
 Day-of-week scheduling is not implemented. Calendar handling uses simulator day-of-year without a year. Scheduled fleets currently use a common model; full berth collision avoidance is not provided.
+
+## Fleet smoke and assignment reporting in v3.3
+
+See [Animated Smoke and Fleet Guide](V3.3-SMOKE-AND-FLEET.md) or Help → Animated Smoke and Fleet (v3.3). Vessels → Vessel Funnel & Smoke Editor opens the configuration editor. Vessels → Vessel assignment report lists explicit route assignments in all saved regions, the current workspace or the visible map area. No explicit assignment does not exclude automatic vessel selection.
+
+
+**Edition 3 manual:** See SeaTraffic-User-and-Technical-Manual-Edition-3.pdf (also supplied as searchable Studio Help). Clean Studio includes two registered public regions, Worldwide and Great Britain, and the full 18-vessel catalogue. Browse model lists on-disk model files; the catalogue selector lists registered vessels.

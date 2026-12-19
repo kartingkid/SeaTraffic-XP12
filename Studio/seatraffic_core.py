@@ -45,6 +45,10 @@ SHIP_TYPES = [
     ShipType('veh/big', 'Vehicle ferry, large',   10,  76, '#e74c3c'),
     ShipType('cargo',   'Cargo / container',       8,  95, '#d4ac0d'),
     ShipType('tanker',  'Tanker',                  8, 125, '#7f8c8d'),
+    ShipType('fishing', 'Fishing vessel',          5,  15, '#00897b'),
+    ShipType('military','Military / naval vessel',10,  65, '#596b80'),
+    ShipType('tug',     'Tug / harbour towage',    5,  15, '#a56a43'),
+    ShipType('service', 'Service / workboat',      6,  20, '#7957b5'),
 ]
 TYPE_BY_TOKEN = OrderedDict((t.token, t) for t in SHIP_TYPES)
 TYPE_TOKENS = list(TYPE_BY_TOKEN)
@@ -62,7 +66,9 @@ def guess_type(text):
         return None
     s = re.sub(r'[\s/_\-]+', '_', text.strip().lower())
     for tok in TYPE_TOKENS:
-        if tok.replace('/', '_') in s:
+        token=tok.replace('/', '_')
+        # Preserve historical route/KML token detection for the original ten kinds.
+        if (tok in TYPE_TOKENS[:10] and token in s) or re.search(r'(?<![a-z0-9])'+re.escape(token)+r'(?![a-z0-9])',s):
             return tok
     return None
 
@@ -1137,16 +1143,43 @@ KIND_TYPE = {'container': 'cargo', 'tanker': 'tanker', 'lng': 'tanker', 'ropax':
 
 
 def guess_type_from_name(name):
-    """SeaTraffic type for a model file name: generator names (Maersk_container_X.obj) or any name containing a type word."""
-    base = os.path.basename(name).lower()
-    m = GEN_NAME.search(base)
+    """Recognise category tokens and unambiguous vessel-kind words, not arbitrary substrings."""
+    base = Path(name).stem.casefold()
+    m = GEN_NAME.search(base + '.obj')
     if m:
         return KIND_TYPE[m.group(1).lower()]
-    for word, typ in (('container', 'cargo'), ('cargo', 'cargo'), ('tanker', 'tanker'), ('lng', 'tanker'),
-                      ('cruise', 'cruise'), ('ropax', 'veh/big'), ('ferry', 'veh/med'), ('yacht', 'leisure')):
-        if word in base:
+    normalized=re.sub(r'[^a-z0-9]+','_',base)
+    explicit=next((tok for tok in TYPE_TOKENS if re.search(r'(?<![a-z0-9])'+re.escape(tok.replace('/','_'))+r'(?![a-z0-9])',normalized)),None)
+    if explicit:
+        return explicit
+    for words, typ in (
+        (('fishing', 'fisher', 'trawler', 'seiner', 'longliner'), 'fishing'),
+        (('military', 'mil', 'naval', 'navy', 'warship', 'frigate', 'destroyer', 'corvette', 'submarine'), 'military'),
+        (('tug', 'tugboat', 'towboat'), 'tug'),
+        (('service', 'workboat', 'pilotboat', 'patrolboat', 'offshore_supply', 'supply_vessel', 'rescueboat'), 'service'),
+        (('container', 'cargo', 'freighter'), 'cargo'), (('tanker', 'lng'), 'tanker'),
+        (('cruise', 'liner'), 'cruise'), (('ropax', 'ro_pax'), 'veh/big'),
+        (('ferry',), 'veh/med'), (('yacht', 'sailboat'), 'leisure')):
+        normal = re.sub(r'[^a-z0-9]+', '_', base)
+        if any(re.search(r'(?<![a-z0-9])'+re.escape(w)+r'(?![a-z0-9])',normal) for w in words):
             return typ
-    return guess_type(base)
+    return None
+
+
+def guess_model_type(path):
+    """Prefer a valid explicit OBJ8 category comment; otherwise infer from the filename.
+    Unknown/unsupported explicit metadata requires review, rather than a silent guess.
+    """
+    try:
+        with open(path, 'r', encoding='utf-8-sig', errors='replace') as f:
+            head = f.read(8192)
+    except OSError:
+        return guess_type_from_name(path)
+    matches = re.findall(r'^\s*#\s*SEATRAFFIC_TYPE\s+(\S+)', head, re.M | re.I)
+    if matches:
+        tokens = {t.lower() for t in matches}
+        return next(iter(tokens)) if len(tokens) == 1 and tokens <= set(TYPE_TOKENS) else None
+    return guess_type_from_name(path)
 
 
 def adopt_generated(idx):
@@ -1166,7 +1199,7 @@ def adopt_generated(idx):
             except OSError:
                 continue
             mm = re.search(r'#\s*SEATRAFFIC_TYPE\s+(\S+)', head)
-            typ = mm.group(1) if mm and mm.group(1) in TYPE_BY_TOKEN else (KIND_TYPE[by_name.group(1).lower()] if by_name else None)
+            typ = guess_model_type(p) if mm or by_name else None
             if typ:
                 seen.add(p)
                 out.append((p, typ))

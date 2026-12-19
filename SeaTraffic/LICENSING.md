@@ -48,3 +48,7 @@ Licences/ROUTE-DATA-LICENCE.md.
 OpenSceneryX is a separate external dependency.
 
 Modified Little Xpconnect is not included.
+
+## SeaTraffic v3.3 reviewed project artwork and smoke
+
+New and revised project artwork and smoke assets approved by the maintainer are licensed under CC BY-SA 4.0. See Licences/FINAL-ARTWORK-LICENCES.csv for asset-specific terms and Licences/CC-BY-SA-4.0.txt for the licence text. Attribution: SeaTraffic project contributors. Previously published upstream and third-party terms and notices remain unchanged.

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "family": "2ac674e4be378cd36963a5c9f62fd7a07c737c388fe0d51e1ddec8c1b1635eed",
+  "size": [
+    1024,
+    1024
+  ],
+  "mask_sha256": "0da3d339ef160c33b560ce08ca6784df6e17fc15db33f3c6224d738eab56cf8d",
+  "reference": "Cunard_cruise_QUEEN_VICTORIA.obj"
+}

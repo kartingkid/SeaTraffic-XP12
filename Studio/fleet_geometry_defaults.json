@@ -1,0 +1,103 @@
+{
+  "b6e1d98f6c9d7746eee8af3642fe04e55a9caef0e588cbf50a3d22b3d79fccff": {
+    "family": "Oil tanker",
+    "profile_id": "LF001",
+    "funnels": [
+      {
+        "x": 0,
+        "y": 34.8607,
+        "z": 227.6511
+      }
+    ],
+    "basis": "accepted simulated geometry positions"
+  },
+  "566668c7985d4b3bd54cc0cf3326604e6fa857e21f1a0ed93c597db05e3c3f39": {
+    "family": "LNG carrier",
+    "profile_id": "LF002",
+    "funnels": [
+      {
+        "x": 0,
+        "y": 43.1,
+        "z": 244.5
+      }
+    ],
+    "basis": "generator funnel cap centre cross-checked against OBJ8 coordinates; simulator review pending"
+  },
+  "0a9a874238c24d5e0ef85f1f619a69f22be5851769f5f505db5a028615759ac9": {
+    "family": "Container A",
+    "profile_id": "LF003",
+    "funnels": [
+      {
+        "x": 0,
+        "y": 32.26,
+        "z": 170.52
+      }
+    ],
+    "basis": "generator funnel cap centre cross-checked against OBJ8 coordinates; simulator review pending"
+  },
+  "112e4ea33470d42e9943ca966cc53c44793531705274d7a506630f4f1e020519": {
+    "family": "RoPax",
+    "profile_id": "LF004",
+    "funnels": [
+      {
+        "x": 0,
+        "y": 27.52,
+        "z": 126
+      },
+      {
+        "x": 0,
+        "y": 25.52,
+        "z": 144
+      }
+    ],
+    "basis": "accepted simulated geometry positions"
+  },
+  "4464e707ddee08cef23666bb5cad7ef16142e68c8b7d9bcc16edd4e661442bb7": {
+    "family": "Container B",
+    "profile_id": "LF005",
+    "funnels": [
+      {
+        "x": 0,
+        "y": 32.26,
+        "z": 170.52
+      }
+    ],
+    "basis": "generator funnel cap centre cross-checked against OBJ8 coordinates; simulator review pending"
+  },
+  "7a077611db679bc006fb741ef487c6e788e759bc4ba86712ad7758509bc8d3f2": {
+    "family": "Ocean Liner",
+    "profile_id": "LF006",
+    "funnels": [
+      {
+        "x": 0,
+        "y": 54.5,
+        "z": 188.955
+      }
+    ],
+    "basis": "generator funnel cap centre cross-checked against OBJ8 coordinates; simulator review pending"
+  },
+  "0e778d6deac86bb671607c15bb64d4c98d585c6b9b61424d2d78e7e8daeff8f5": {
+    "family": "Cruise Liner",
+    "profile_id": "LF007",
+    "funnels": [
+      {
+        "x": 0,
+        "y": 62.5,
+        "z": 207
+      }
+    ],
+    "basis": "generator funnel cap centre cross-checked against OBJ8 coordinates; simulator review pending"
+  },
+  "2ac674e4be378cd36963a5c9f62fd7a07c737c388fe0d51e1ddec8c1b1635eed": {
+    "family": "Cruise Liner B",
+    "profile_id": "LF008",
+    "funnels": [
+      {
+        "x": 0,
+        "y": 52.5,
+        "z": 182.28
+      }
+    ],
+    "basis": "generator funnel cap centre cross-checked against OBJ8 coordinates; simulator review pending"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "family": "112e4ea33470d42e9943ca966cc53c44793531705274d7a506630f4f1e020519",
+  "size": [
+    1024,
+    1024
+  ],
+  "mask_sha256": "1af3fd8e40fe4025a30de0730ec53b5e0652a3a59e95402a222b5685d750366c",
+  "reference": "PO_Ferries_ropax_SPIRIT_OF_BRITAIN.obj"
+}

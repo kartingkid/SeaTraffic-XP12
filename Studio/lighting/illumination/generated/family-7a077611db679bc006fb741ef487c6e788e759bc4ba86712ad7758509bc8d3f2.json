@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "family": "7a077611db679bc006fb741ef487c6e788e759bc4ba86712ad7758509bc8d3f2",
+  "size": [
+    1024,
+    1024
+  ],
+  "mask_sha256": "0da3d339ef160c33b560ce08ca6784df6e17fc15db33f3c6224d738eab56cf8d",
+  "reference": "Cunard_cruise_QUEEN_ANNE.obj"
+}
