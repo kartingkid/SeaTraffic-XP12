@@ -6,14 +6,14 @@ from tkinter import ttk, filedialog, messagebox
 import seatraffic_deploy as dep
 import seatraffic_workspace as ws
 
-DEFAULT = (20, 250)
+DEFAULT = (20, 75)
 LEGACY = (20, 0)
 
 def preferences():
     return ws.ROOT.parent / 'visibility-preferences.conf'
 
 def encode(render, tracking):
-    if render not in (10,20,30) or tracking not in (0,125,250):
+    if render not in (10,20,30) or tracking not in (0,30,75,125,250,500):
         raise ValueError('Unsupported production visibility setting')
     return f'render_km={render}\ntracking_km={tracking}\n'
 
@@ -68,8 +68,8 @@ def open_dialog(app):
         if not messagebox.askyesno('Deploy visibility settings',f'Destination: {t}\n\n{text}\nClose X-Plane before continuing. Only visibility.conf will change. Continue?',parent=d): return
         backup=deploy(t,selected,expected); status.set('Deployment verified'); messagebox.showinfo('Visibility settings',f'Deployment verified. Backup: {backup}',parent=d)
     def help_ui():
-        from seatraffic_help import open_help
-        open_help(d, 45)
+        from seatraffic_help import open_v34_help
+        open_v34_help(d)
     set_pair(DEFAULT)
     try: set_pair(read(preferences(),DEFAULT))
     except Exception as e: status.set(f'Preferences not loaded: {e}')
@@ -77,7 +77,7 @@ def open_dialog(app):
     ttk.Label(frame,text='X-Plane rendering distance (km)').pack(anchor='w')
     for n in (10,20,30): ttk.Radiobutton(frame,text=str(n),variable=render,value=str(n)).pack(anchor='w')
     ttk.Label(frame,text='Little Navmap tracking coverage').pack(anchor='w',pady=(10,0))
-    for n,label in ((0,'Original'),(125,'Regional — 125 km'),(250,'Extended — 250 km')): ttk.Radiobutton(frame,text=label,variable=tracking,value=str(n)).pack(anchor='w')
+    for n,label in ((30,'Local — 30 km'),(75,'General aviation — 75 km'),(125,'Regional — 125 km'),(250,'Extended — 250 km'),(0,'Original tile coverage (legacy)'),(500,'Wide — 500 km (legacy)')): ttk.Radiobutton(frame,text=label,variable=tracking,value=str(n)).pack(anchor='w')
     ttk.Label(frame,text='Installed plugin folder').pack(anchor='w',pady=(10,0)); ttk.Entry(frame,textvariable=target,width=65).pack(fill='x')
     for label,fn in [('Browse...',choose),('Read installed settings',installed),('Save preferences',save_ui),('Restore recommended defaults',lambda:set_pair(DEFAULT)),('Deploy visibility settings',deploy_ui),('Help',help_ui),('Close',d.destroy)]: ttk.Button(frame,text=label,command=guarded(fn)).pack(fill='x',pady=2)
     ttk.Label(frame,textvariable=status,wraplength=480).pack(pady=5)

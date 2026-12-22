@@ -1,5 +1,10 @@
 # Optional Little Navmap integration for SeaTraffic
 
+## Current release: SeaTraffic v3.4
+
+**Use the v3.4 plugin and Studio.** Read [SeaTraffic-v3.4-Collision-Avoidance-Supplement.pdf](SeaTraffic-v3.4-Collision-Avoidance-Supplement.pdf) and [V3.4-RELEASE-NOTES.md](V3.4-RELEASE-NOTES.md) for the current collision avoidance, tracking and diagnostic behaviour. The Edition 3 manual and earlier supplements remain available for unchanged features. The new public package includes 20 km rendering and 75 km tracking. Keep personal settings and configurations when upgrading; do not replace them with the supplied sample data unintentionally. Detailed collision diagnostics is off by default; automatic collision avoidance remains active. LittleXpconnect and Regions downloads retain their previous versions. The following earlier guide text is retained for other installation, operation and reference details; this section supersedes its older version and visibility guidance.
+
+
 > **Status:** Documented from a working Debian 13 / X-Plane 12 configuration. SeaTraffic support requires a **modified Little Xpconnect**, not the unmodified upstream connector. A local installation package has passed testing in a separate simulator installation on the same workstation. Public corresponding source and dependency details remain to be supplied.
 
 ## What this adds

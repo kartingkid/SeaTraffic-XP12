@@ -57,3 +57,34 @@ def open_help(parent, page=1):
 def open_v33_help(parent):
     """Open the animated smoke chapter of the unified Edition 3 manual."""
     open_help(parent,64)
+
+
+def open_v34_help(parent):
+    """Open the local v3.4 supplement without disturbing Edition 3 help."""
+    try:
+        content = (ROOT.parent / 'SeaTraffic-v3.4-Collision-Avoidance-Supplement.txt').read_text(encoding='utf-8')
+    except OSError as exc:
+        messagebox.showerror('Studio Help', str(exc), parent=parent)
+        return
+    w = tk.Toplevel(parent)
+    w.title('SeaTraffic v3.4 — Collision avoidance and tracking')
+    w.geometry(f'{min(900,w.winfo_screenwidth()-80)}x{min(760,w.winfo_screenheight()-100)}')
+    w.transient(parent)
+    oldgrab = parent.grab_current()
+    if oldgrab:
+        w.grab_set()
+    def close():
+        w.destroy()
+        if oldgrab and oldgrab.winfo_exists():
+            oldgrab.grab_set()
+    w.protocol('WM_DELETE_WINDOW', close)
+    frame = ttk.Frame(w, padding=12)
+    frame.pack(fill='both', expand=True)
+    body = tk.Text(frame, wrap='word', padx=12, pady=12, font='TkTextFont')
+    scroll = ttk.Scrollbar(frame, command=body.yview)
+    body.configure(yscrollcommand=scroll.set)
+    scroll.pack(side='right', fill='y')
+    body.pack(side='left', fill='both', expand=True)
+    body.insert('1.0', content)
+    body.configure(state='disabled')
+    ttk.Button(w, text='Close', command=close).pack(pady=8)

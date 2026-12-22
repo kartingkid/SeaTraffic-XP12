@@ -202,6 +202,10 @@ struct st_route_settings;
 #include "motion_profile.h"
 #include "journey_leg.h"
 
+#include "traffic_passing.h"
+#include "traffic_speed.h"
+#include "traffic_berths.h"
+
 typedef struct active_route_t
 {
     struct active_route_t *next;
@@ -239,6 +243,39 @@ typedef struct active_route_t
     float heading_target;
     float heading_displayed;
     double heading_update_time;
+
+    /* K4 persistent speed cap, physical speed and scheduled trip delay. */
+    st_k4_trip_t k4_trip;
+    double k4_cap, k4_speed, k4_last_now, k4_last_utc;
+    unsigned k4_peer;
+    int k4_active, k4_releasing;
+    /* K5 berth requests and hidden scheduled-origin admissions. */
+    int k5_control, k5_request_valid, k5_request_node, k5_owner;
+    int k5_spawn_pending, k5_log_state;
+    double k5_ticket, k5_spawn_ticket, k5_spawn_retry;
+    unsigned k5_log_peer, k5_spawn_peer;
+    double k5_log_time;
+    /* Verified extension of an already stationary berth wait (short leg). */
+    double k5_hold_until, k5_hold_due, k5_hold_log_time;
+    unsigned k5_hold_peer;
+    int k5_held;
+    double k5_order_until; /* verified staged departure: do not release early */
+    unsigned k5_order_peer;
+    /* Macro K3 reversible actual pose / committed starboard profile. */
+    st_pass_plan_t k3_plan;
+    dloc_t k3_nominal_loc;
+    XPLMDrawInfo_t k3_nominal_drawinfo;
+    double k3_adjusted_speed_mps, k3_retry_time, k3_min_range, k3_min_hull_gap;
+    /* Pair-specific clearance fallback, cleared on clock/route reset. */
+    unsigned k3_narrow_peer;
+    double k3_narrow_until;
+    int k3_applied, k3_state, k3_peer_missing;
+    int k6_left_tracking; /* diagnostic only, reset on each committed pass */
+    /* Measured NOMINAL position history, independent of presented offsets. */
+    route_t *k3_sample_route;
+    double k3_sample_lat, k3_sample_lon, k3_sample_time, k3_sample_speed;
+    double k3_sample_east, k3_sample_north;
+    int k3_sample_valid, k3_sample_ready, k3_sample_direction;
 
     route_t *route;		/* The route it's on */
     int direction;		/* Traversing path 1=forwards, -1=reverse */

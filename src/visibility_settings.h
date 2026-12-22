@@ -2,7 +2,7 @@
 #define ST_VISIBILITY_SETTINGS_H
 #include <stdio.h>
 #include <string.h>
-/* Exactly two integer presets, in order. Invalid input falls back atomically. */
+/* Exactly two integer settings, in order. Existing presets remain valid. Invalid input falls back atomically. */
 static int st_visibility_read(FILE *f, int *draw, int *tracking)
 {
     char line[128], extra;
@@ -15,7 +15,7 @@ static int st_visibility_read(FILE *f, int *draw, int *tracking)
     while (fgets(line,sizeof line,f))
         if (line[strspn(line," \t\r\n")]) return 0;
     if (ferror(f) || (d!=10 && d!=20 && d!=30) ||
-        (t!=0 && t!=125 && t!=250 && t!=500)) return 0;
+        (t!=0 && t!=30 && t!=75 && t!=125 && t!=250 && t!=500)) return 0;
     *draw=d; *tracking=t; return 1;
 }
 #endif

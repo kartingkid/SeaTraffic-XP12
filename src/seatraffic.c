@@ -14,6 +14,7 @@
 #include "route_schedule.h"
 static XPLMDataRef ref_schedule_time, ref_schedule_day;
 #include "route_terminals.h"
+#include "traffic_observer.h"
 
 #if IBM
 #  include <windows.h>
@@ -52,12 +53,15 @@ typedef enum // nst0022 2.1
   menu_index_item2,
   menu_index_item3,
   menu_index_wakes,
-  menu_index_smoke
+  menu_index_smoke,
+  menu_index_collision_diagnostics
 }
   menu_index_t;
 
 static int st_show_wakes = 1;
 static int st_show_smoke = 1;
+/* Detailed collision observation is opt-in; active avoidance always runs. */
+static int st_collision_diagnostics = 0;
 static char mypath[PATH_MAX], *relpath;
 
 /* Stage 54E.7f: validated map icon resources. */
@@ -232,7 +236,7 @@ static inline float st_vessel_speed_mps(
  * speed while travelling, but report zero while
  * waiting at a terminal.
  */
-static inline float st_vessel_actual_speed_mps(
+static inline float st_vessel_nominal_speed_mps(
     const active_route_t *a)
 {
     if (!a || !a->ship ||
@@ -303,6 +307,14 @@ static inline float st_vessel_actual_speed_mps(
 }
 
 
+/* K3 applies position-based passing after the nominal route calculation.
+ * Rendering, wakes, smoke and LittleNavmap read the adjusted speed. */
+static inline float st_vessel_actual_speed_mps(const active_route_t *a)
+{
+    if(a&&a->k3_applied)return (float)a->k3_adjusted_speed_mps;
+    return st_vessel_nominal_speed_mps(a);
+}
+
 static inline float st_vessel_semilen_m(
     const active_route_t *a)
 {
@@ -316,10 +328,16 @@ static inline float st_vessel_semilen_m(
 }
 
 static float distanceto(loc_t a, loc_t b);
+static int st_k6_geo_in_tracking(double lat,double lon)
+{
+    loc_t pos = {(float)lat, (float)lon};
+    return !st_tracking_km || (isfinite(lat)&&isfinite(lon)&&fabs(lat)<=90&&fabs(lon)<=180&&
+        isfinite(st_tracking_origin.lat)&&isfinite(st_tracking_origin.lon)&&
+        distanceto(st_tracking_origin,pos) <= st_tracking_km*1000.f);
+}
 static int st_track_visible(const active_route_t *a)
 {
-    loc_t pos = {(float)a->loc.lat, (float)a->loc.lon};
-    return !st_tracking_km || (isfinite(pos.lat) && isfinite(pos.lon) && distanceto(st_tracking_origin,pos) <= st_tracking_km*1000.f);
+    return st_k6_geo_in_tracking(a->loc.lat,a->loc.lon);
 }
 static int st_telemetry_count(void *refcon)
 {
@@ -2077,8 +2095,9 @@ static void recalc(void)
     a=active_routes;
     while (active_i < active_n && a != NULL)
     {
-        if (a->settings && a->settings->schedule_mode ? !st_route_in_coverage(a->route, 0) :
-            (st_tracking_km ? !st_track_visible(a) : !inrange(current_tile, a->route->path[a->last_node])))
+        if (!(st_tracking_km&&a->k3_plan.peer) &&
+            (a->settings && a->settings->schedule_mode ? !st_route_in_coverage(a->route, 0) :
+            (st_tracking_km ? !st_track_visible(a) : !inrange(current_tile, a->route->path[a->last_node]))))
         {
             active_route_pop(&active_routes, active_i);			/* retire out-of-range route */
             a=active_route_get(active_routes, active_i);		/* get pointer to next item */
@@ -2096,7 +2115,7 @@ static void recalc(void)
     if (st_tracking_km) {
         active_i=0; a=active_routes;
         while (a && active_n-local_active > ST_TELEMETRY_MAX-ACTIVE_DEFAULT) {
-            if (!st_local_tile(current_tile,(loc_t){(float)a->loc.lat,(float)a->loc.lon})) {
+            if (!a->k3_plan.peer&&!st_local_tile(current_tile,(loc_t){(float)a->loc.lat,(float)a->loc.lon})) {
                 active_route_pop(&active_routes,active_i); --active_n;
                 a=active_route_get(active_routes,active_i);
             } else { a=a->next; ++active_i; }
@@ -3129,6 +3148,7 @@ static int st_journey_update(
         /* Reverse after the existing terminal wait. */
 
         a->direction = -a->direction;
+        a->journey_waiting = 0;
         a->journey_start_time = now;
         a->new_node = 1;
     }
@@ -3425,6 +3445,9 @@ static int st_continuous_phase(active_route_t *a, double now, double *phase, dou
     return 0;
 }
 
+#include "traffic_berth_origin.h"
+#include "traffic_speed_clock.h"
+
 /* Keep the original movement engine for ordinary frames. On a clock jump,
  * reconstruct the current phase plus the signed clock adjustment. */
 static int st_continuous_update(active_route_t *a,double now)
@@ -3443,6 +3466,7 @@ static int st_continuous_update(active_route_t *a,double now)
             a->schedule_clock_valid=1;
             a->schedule_last_utc=utc; a->schedule_last_now=now;
             if(jump) {
+                st_k4_delay_step(a,now,utc,1);
                 double phase,cycle;
                 if(st_continuous_phase(a,now,&phase,&cycle) && cycle>0) {
                     phase=fmod(phase+delta-dt,cycle);
@@ -3455,25 +3479,43 @@ static int st_continuous_update(active_route_t *a,double now)
             }
         } else a->schedule_clock_valid=0;
     }
-    return st_journey_update(a,now);
+    st_k5_departure_delay(a,now,0);
+    a->journey_start_time+=st_k4_delay_step(a,now,0,0);
+    int ok=st_journey_update(a,now);
+    if(ok)st_k4_publish_speed(a);
+    return ok;
 }
 
 static int st_schedule_update(active_route_t *a,double now)
 {
     if(!ref_schedule_time || !ref_schedule_day) {
-        a->schedule_hidden=1; a->journey_speed_mps=0; return 1;
+        st_k4_delay_step(a,now,0,1); a->schedule_hidden=1; a->journey_speed_mps=0; return 1;
     }
     int day=XPLMGetDatai(ref_schedule_day);
     double sec=XPLMGetDataf(ref_schedule_time);
     if(day<0||day>365||!isfinite(sec)||sec<0||sec>=86400) {
-        a->schedule_hidden=1; a->journey_speed_mps=0; return 1;
+        st_k4_delay_step(a,now,0,1); a->schedule_hidden=1; a->journey_speed_mps=0; return 1;
     }
     double utc=day*86400.0+sec;
     if(a->schedule_cycle<=0) a->schedule_cycle=st_schedule_walk(a,0,now,0);
     double cycle=a->schedule_cycle, departure, elapsed;
     if(!st_schedule_slot(a->settings,cycle,utc,a->schedule_slot,&departure,&elapsed)) return 0;
     int allowed=st_schedule_departure_allowed(a->settings,departure);
-    int hidden=!allowed || elapsed>=cycle;
+    int jump=a->schedule_clock_valid &&
+        fabs((utc-a->schedule_last_utc)-(now-a->schedule_last_now))>5.0;
+    double previous_departure=a->k4_trip.valid?a->k4_trip.departure_utc:NAN;
+    double extra=st_k4_delay_step(a,now,utc,jump);
+    if(!jump)extra+=st_k5_departure_delay(a,now,1);
+    st_k4_trip_result_t trip;
+    if(!st_k4_trip_step(&a->k4_trip,utc,departure,elapsed,allowed,cycle,extra,jump,&trip))return 0;
+    int hidden=!trip.visible;
+    elapsed=trip.phase_sec;
+    /* Admission acts only on a new origin departure, not a visible
+     * vessel already under way after a simulator clock reconstruction. */
+    if (!hidden && (a->k5_spawn_pending || a->schedule_hidden ||
+        !isfinite(previous_departure) || fabs(previous_departure-trip.departure_utc)>0.01 || jump)) {
+        hidden=st_k5_origin_gate(a,now,utc,&elapsed);
+    } else if(hidden) a->k5_spawn_pending=0;
     /* A discontinuous clock must not leave a wake at the old position. */
     if (a->schedule_clock_valid &&
         (fabs((utc-a->schedule_last_utc)-(now-a->schedule_last_now))>5.0 ||
@@ -3493,7 +3535,9 @@ static int st_schedule_update(active_route_t *a,double now)
         a->next_time=now+1; a->journey_start_time=now;
         return 1;
     }
-    return st_schedule_walk(a,elapsed,now,1)>0;
+    int ok=st_schedule_walk(a,elapsed,now,1)>0;
+    if(ok)st_k4_publish_speed(a);
+    return ok;
 }
 
 static int drawupdate(void)
@@ -3834,6 +3878,59 @@ static int drawupdate(void)
 }
 
 
+#include "traffic_passing_runtime.h"
+
+/* Macro K2: make a read-only diagnostic snapshot after all journeys
+ * and berth offsets have been evaluated. Limit to the telemetry bubble,
+ * no movement adjustments, no terrain probes and no per-frame allocation. */
+static void st_traffic_observe(void)
+{
+    if(!st_collision_diagnostics)return;
+    double now=XPLMGetDataf(ref_monotonic);
+    if(!st_ca_observer_due(now)) return;
+    double utc=NAN;
+    if(ref_schedule_day&&ref_schedule_time) {
+        int day=XPLMGetDatai(ref_schedule_day);
+        double sec=XPLMGetDataf(ref_schedule_time);
+        if(day>=0&&day<=365&&isfinite(sec)&&sec>=0&&sec<86400)
+            utc=day*86400.0+sec;
+    }
+    static st_ca_sample_t samples[ST_CA_MAX_VESSELS];
+    size_t n=0;
+    for(const active_route_t *a=active_routes; a&&n<ST_CA_MAX_VESSELS; a=a->next) {
+        if(a->schedule_hidden||!st_track_visible(a)||!a->runtime_id||!a->route||!a->route->path||!a->ship||
+           a->last_node<0||a->last_node>=a->route->pathlen||
+           !isfinite(a->loc.lat)||!isfinite(a->loc.lon)||
+           fabs(a->loc.lat)>=89.0||fabs(a->loc.lon)>180.0)
+            continue;
+        /* An out-of-coverage continuous vessel can retain an older pose
+         * until recalc retires it. Exclude it from this diagnostic sample. */
+        if(!(a->settings&&a->settings->schedule_mode)&&!st_tracking_km&&
+           !inrange(current_tile,a->route->path[a->last_node])) continue;
+        double length=2.0*st_vessel_semilen_m(a);
+        if(!isfinite(length)||length<=0) continue;
+        double beam=a->vessel?a->vessel->beam_m:0;
+        int estimated=!isfinite(beam)||beam<=0||beam>length;
+        if(estimated) beam=fmax(1.0,length*0.25);
+        st_ca_sample_t *s=&samples[n++];
+        memset(s,0,sizeof(*s));
+        s->id=a->runtime_id;
+        s->route_key=(uintptr_t)a->route;
+        snprintf(s->route_id,sizeof(s->route_id),"%s",
+                 a->route->route_id[0]?a->route->route_id:"LEGACY");
+        s->vessel.lat=a->loc.lat; s->vessel.lon=a->loc.lon;
+        s->vessel.heading_deg=a->drawinfo.heading;
+        s->vessel.length_m=length; s->vessel.beam_m=fmin(beam,length);
+        s->vessel.deceleration_mps2=st_effective_deceleration(a);
+        s->reported_speed_mps=st_vessel_actual_speed_mps(a);
+        s->estimated_beam=estimated;
+        s->berth_waiting=a->journey_waiting||
+           (a->last_node==0&&a->direction==-1)||
+           (a->last_node==a->route->pathlen-1&&a->direction==1);
+    }
+    st_ca_observer_update(now,utc,samples,n,XPLMDebugString);
+}
+
 /* XPLMRegisterDrawCallback callback */
 float	drawships(float  in_elapsed_since_last_call,                // nst0022
                 float  in_elapsed_time_since_last_flight_loop,
@@ -3868,7 +3965,10 @@ float	drawships(float  in_elapsed_since_last_call,                // nst0022
 
     //if ((now = XPLMGetDataf(ref_monotonic)) != last_frame)
     {
+        st_k3_restore_nominal();
         drawupdate();
+        st_k3_tick();
+        st_traffic_observe();
         if (st_show_wakes)
             st_wake_trails_update(XPLMGetDataf(ref_monotonic),
                               XPLMGetDataf(ref_view_x), XPLMGetDataf(ref_view_z));
@@ -4864,6 +4964,17 @@ static void drawdebug(XPLMWindowID inWindowID, void *inRefcon)
 // function
 //---------
 
+/* Change diagnostic state only: do not reset active collision plans,
+ * timed delays, berth holds, or movement clocks. */
+static void st_set_collision_diagnostics(int enabled)
+{
+    st_collision_diagnostics=!!enabled;
+    st_ca_observer_reset();
+    st_k3_pair_log_time=-INFINITY;
+    st_k3_summary=-1;
+    st_k4_last_summary=st_k5_summary=-INFINITY;
+}
+
 // nst0022 2.1 begin
 static void menuhandler(void * inMenuRef,
                         void * inItemRef)
@@ -4888,6 +4999,15 @@ static void menuhandler(void * inMenuRef,
             st_show_smoke ? xplm_Menu_Checked : xplm_Menu_Unchecked);
         if (!st_show_smoke)
             st_smoke_shutdown();
+        put_prefs();
+        break;
+    case menu_index_collision_diagnostics:
+        st_set_collision_diagnostics(!st_collision_diagnostics);
+        XPLMCheckMenuItem(my_menu_id, menu_index_collision_diagnostics,
+            st_collision_diagnostics ? xplm_Menu_Checked : xplm_Menu_Unchecked);
+        XPLMDebugString(st_collision_diagnostics ?
+            "SeaTraffic: Detailed collision diagnostics enabled\n" :
+            "SeaTraffic: Detailed collision diagnostics disabled; avoidance remains active\n");
         put_prefs();
         break;
   }
@@ -4968,6 +5088,7 @@ static void put_prefs()
         "%d%d%d\n"
         "show_wakes=%d\n"
         "show_smoke=%d\n"
+        "collision_diagnostics=%d\n"
         "labels_enabled=%d\n"
         "label_show_runtime=%d\n"
         "label_show_name=%d\n"
@@ -4981,6 +5102,7 @@ static void put_prefs()
         (int)current3,
         st_show_wakes,
         st_show_smoke,
+        st_collision_diagnostics,
         st_labels_enabled,
         st_label_show_runtime,
         st_label_show_name,
@@ -5040,6 +5162,7 @@ static void get_prefs()
 
     st_show_wakes = 1;
     st_show_smoke = 1;
+    st_collision_diagnostics = 0;
     st_labels_enabled       = 1;
     st_label_show_runtime   = 1;
     st_label_show_name      = 1;
@@ -5111,6 +5234,9 @@ static void get_prefs()
             else if (strcmp(key, "show_smoke") == 0)
                 st_show_smoke = value;
 
+            else if (strcmp(key, "collision_diagnostics") == 0)
+                st_collision_diagnostics = value;
+
             else if (strcmp(key, "labels_enabled") == 0)
                 st_labels_enabled = value;
 
@@ -5158,6 +5284,8 @@ static void get_prefs()
 
     XPLMCheckMenuItem(my_menu_id, menu_index_smoke,
         st_show_smoke ? xplm_Menu_Checked : xplm_Menu_Unchecked);
+    XPLMCheckMenuItem(my_menu_id, menu_index_collision_diagnostics,
+        st_collision_diagnostics ? xplm_Menu_Checked : xplm_Menu_Unchecked);
 
     check1_old = check1;
     check2_old = check2;
@@ -5620,6 +5748,11 @@ static void suspend_ships(void)
 {
     active_route_t *a;
     if (ships_suspended) return;
+    st_ca_observer_reset();
+    st_k3_pending.active=0;
+    st_k6_release_probe();
+    st_k3_suspended_utc=st_k3_utc();
+    st_k3_last_now=NAN; st_k3_last_utc=NAN; st_k3_last_scan=-1;
     ships_suspended_at = XPLMGetDataf(ref_monotonic);
     st_trails_clear_all();
     for (a = active_routes; a; a = a->next)
@@ -5652,13 +5785,28 @@ static void resume_ships(void)
     if (!ships_suspended) return;
     elapsed = XPLMGetDataf(ref_monotonic) - ships_suspended_at;
     if (elapsed < 0.0f) elapsed = 0.0f;
+    double resume_utc=st_k3_utc();
     for (a = active_routes; a; a = a->next)
     {
+        if(a->k3_plan.peer&&a->settings&&a->settings->schedule_mode&&
+           (!isfinite(resume_utc)||!isfinite(st_k3_suspended_utc)||
+            fabs(resume_utc-st_k3_suspended_utc)>5)) {
+            st_k3_log("RESET",a->runtime_id,a->k3_plan.peer,"scheduled UTC advanced while suspended");
+            memset(&a->k3_plan,0,sizeof(a->k3_plan));a->k3_state=0;
+        }
         a->last_time += elapsed;
         if (a->heading_initialised)
             a->heading_update_time += elapsed;
         a->next_time += elapsed;
         a->schedule_clock_valid = 0;
+        if(a->settings&&a->settings->schedule_mode&&
+           (!isfinite(resume_utc)||!isfinite(st_k3_suspended_utc)||
+            fabs(resume_utc-st_k3_suspended_utc)>5))
+            st_k4_delay_step(a,0,0,1);
+        if(a->k4_active) {
+            a->k4_last_now+=elapsed;
+            a->k4_last_utc=resume_utc;
+        }
 
         /* Stage 57A: preserve journey progress. */
         if (a->journey_profile.valid)
@@ -5675,6 +5823,8 @@ static void resume_ships(void)
 /* Release all active ships and their associated X-Plane resources. */
 static void cleanup_active_routes(void)
 {
+    st_k3_reset("active routes cleaned up");
+    st_ca_observer_reset();
     while (active_routes != NULL)
     {
         active_route_pop(&active_routes, 0);
@@ -5715,6 +5865,7 @@ static void st_map_destroy(void)
 
 PLUGIN_API void XPluginStop(void)
 {
+    st_ca_observer_reset();
     st_smoke_shutdown();
     st_labels_unregister();
 
@@ -5856,6 +6007,7 @@ PLUGIN_API void XPluginReceiveMessage(XPLMPluginID inFrom, long inMessage, void 
         XPLMAppendMenuItem(my_menu_id, "Map: draw labels", (void *)menu_index_item3, 0);
         XPLMAppendMenuItem(my_menu_id, "Show wakes", (void *)menu_index_wakes, 0);
         XPLMAppendMenuItem(my_menu_id, "Show smoke", (void *)menu_index_smoke, 0);
+        XPLMAppendMenuItem(my_menu_id, "Detailed collision diagnostics", (void *)menu_index_collision_diagnostics, 0);
         get_prefs();
         st_load_visibility();
 

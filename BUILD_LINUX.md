@@ -1,6 +1,11 @@
-# Building SeaTraffic v3.3 on Linux
+# Building SeaTraffic v3.4 on Linux
 
-SeaTraffic v3.3 is a community-maintained continuation
+## Current release: SeaTraffic v3.4
+
+**Use the v3.4 plugin and Studio.** Read [SeaTraffic-v3.4-Collision-Avoidance-Supplement.pdf](SeaTraffic-v3.4-Collision-Avoidance-Supplement.pdf) and [V3.4-RELEASE-NOTES.md](V3.4-RELEASE-NOTES.md) for the current collision avoidance, tracking and diagnostic behaviour. The Edition 3 manual and earlier supplements remain available for unchanged features. The new public package includes 20 km rendering and 75 km tracking. Keep personal settings and configurations when upgrading; do not replace them with the supplied sample data unintentionally. Detailed collision diagnostics is off by default; automatic collision avoidance remains active. LittleXpconnect and Regions downloads retain their previous versions. The following earlier guide text is retained for other installation, operation and reference details; this section supersedes its older version and visibility guidance.
+
+
+SeaTraffic v3.4 is a community-maintained continuation
 of the original SeaTraffic plugin by Jonathan Harris
 (Marginal).
 
@@ -88,7 +93,7 @@ From the source directory:
 
 The result should be a 64-bit Linux shared object.
 
-The distributed v3.3 binary requires glibc 2.38
+The distributed v3.4 binary requires glibc 2.38
 or later and libGL.so.1. Its direct shared library
 dependencies also include libm.so.6 and libc.so.6.
 These requirements were verified using readelf.
@@ -112,8 +117,8 @@ distribution copy:
 Keep the original debugging binary if required
 for development or troubleshooting.
 
-The v3.3 distribution binary retains debugging
-information. The v3.3 runtime has been accepted
+The v3.4 distribution binary has non-loaded debug
+information removed. The v3.4 runtime has been accepted
 through functional testing in X-Plane 12.
 
 ## 7. Install the compiled plugin
@@ -151,7 +156,7 @@ separately.
 
 The optional modified Little Xpconnect integration
 is distributed separately. Its existing v3.1
-release assets are unchanged for SeaTraffic v3.3.
+release assets are unchanged for SeaTraffic v3.4.
 
 ## 9. Licensing and attribution
 

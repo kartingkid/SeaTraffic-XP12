@@ -50,7 +50,7 @@ for _mod in ('numpy', 'PIL'):
         break
 HAVE_RENDER = RENDER_MISSING is None
 
-APP_NAME = 'SeaTraffic Route Studio v3.3'
+APP_NAME = 'SeaTraffic Route Studio v3.4'
 NAVY, ACCENT, BG, PANEL = '#14213d', '#2a6fdb', '#eef1f6', '#ffffff'
 TEXT, MUTED, LINE = '#1d2433', '#6b7790', '#d5dbe6'
 OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
@@ -1501,7 +1501,8 @@ class App(tk.Tk):
         from seatraffic_help import open_help, TOPICS
         menu.add_command(label='Quick Start Guide', command=lambda: open_help(self, 5))
         menu.add_command(label='Complete User and Technical Manual', command=lambda: open_help(self))
-        menu.add_command(label='Animated Smoke and Fleet (v3.3)', command=lambda: __import__('seatraffic_help').open_v33_help(self))
+        menu.add_command(label='Animated Smoke and Fleet', command=lambda: __import__('seatraffic_help').open_v33_help(self))
+        menu.add_command(label='Collision avoidance and tracking (v3.4)', command=lambda: __import__('seatraffic_help').open_v34_help(self))
         topics = tk.Menu(menu, tearoff=0)
         for label, page in TOPICS:
             topics.add_command(label=label, command=lambda n=page: open_help(self, n))

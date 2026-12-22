@@ -1,0 +1,72 @@
+SEATRAFFIC v3.4 • COLLISION AVOIDANCE AND TRACKING
+Supplement to the User and Technical Manual, Edition 3
+Linux / X-Plane 12
+
+OVERVIEW
+
+SeaTraffic now coordinates suitable ship encounters while preserving its scheduled and continuous routes. Collision avoidance is automatic: no per-route avoidance settings are required. Existing vessel dimensions, nominal speeds, terminal settings, scheduled departure times and assigned models remain relevant.
+
+HEAD-ON PASSING
+
+Two suitable opposing vessels on a route may move to starboard, pass, and recover their original path. The controller verifies the proposed swept corridor, including buffered hull samples, against X-Plane's water probes and relevant traffic. A narrower verified alternative may be attempted when a wider plan is rejected. It never authorises a lateral offset from an unverified probe.
+
+Passing distance is calculated from vessel geometry and available clearance; it is not a fixed mandatory distance. In accepted Mersey simulations, representative ferries used a 72.4 m displacement each and achieved estimated hull clearances exceeding 100 m. These are example observations, not general guarantees.
+
+CROSSING AND FOLLOWING
+
+Suitable encounters may be resolved by a verified bounded speed reduction and return to cruise speed. Route and terminal constraints, convoy traffic, and already committed passing vessels are considered. An unavailable or unverified solution is reported instead of promising collision-free movement.
+
+TERMINAL COORDINATION
+
+Shared terminals can be protected by occupancy and reservation checks. An approaching vessel may receive a safe speed reduction; a departure can be delayed while waiting at its existing berth. Ordinary berth wait, departure, transit and alignment remain supported. Scheduling delay is retained within the current journey. A congested terminal, invalid geometry, unavailable forecast, or exhausted verification budget may still prevent resolution.
+
+VISIBILITY AND TRACKING
+
+Studio > Deployment > Visibility and tracking settings.
+
+Rendering distance: 10, 20 or 30 km. This controls the nearby 3D presentation, separately from the map traffic coverage.
+
+Tracking coverage is an aircraft-centred radius:
+  Local                     30 km
+  General aviation          75 km (recommended for new preferences)
+  Regional                  125 km
+  Extended                  250 km
+  Wide (legacy)              500 km
+  Original tile coverage    Legacy behaviour
+
+The recommended rendering distance remains 20 km. Existing preferences and installed settings are not reset when Studio is upgraded. Save preferences for future use, and deploy visibility settings with X-Plane closed to update the installed plugin. The installed file is visibility.conf.
+
+Within the tracking radius, vessels may be reported to Little Navmap through the supported SeaTraffic integration without rendered models, wakes or smoke. New conflict candidates are constrained by the tracking radius. Previously committed head-on recovery may continue after its icon leaves the map. Route selection and necessary schedule continuity remain active. A smaller tracking radius can reduce work, but observed FPS varies by installation, location, scenery and traffic.
+
+DIAGNOSTICS AND TROUBLESHOOTING
+
+In X-Plane: Plugins > SeaTraffic > Detailed collision diagnostics.
+
+Normal (unchecked, default for new/older preferences): active avoidance remains enabled; key manoeuvre, recovery, yield, blocked, late and unresolved events are retained. The independent observation-only K2 detector, routine pair traces, ordinary occupancy noise and periodic K3/K4/K5 summaries are suppressed.
+
+Checked: detailed observer and routine diagnostic output are enabled. This setting persists in the plugin prefs file; it does not reset the current manoeuvre, berth hold, or retained speed delay. Use detailed mode only when investigating traffic behaviour. It does not change render or tracking settings.
+
+Useful Log.txt events:
+  COMMITTED: verified head-on excursion accepted.
+  COVERAGE_EXIT: committed vessel first leaves its tracking radius.
+  RECOVERING: original route return in progress.
+  COMPLETE: original route recovered, with separation evidence and coverage flag.
+  FALLBACK: wider candidate rejected; narrower candidate must be independently verified.
+  BLOCKED: no verified passing trajectory.
+  PEER_LOST: peer track unavailable; separation evidence incomplete.
+  YIELD / RESUME: bounded speed adjustment / return to cruise.
+  DEPARTURE_HOLD / DEPARTURE_READY: short-term terminal hold / release.
+  UNRESOLVED: no verified solution or insufficient information.
+  RESET / ABORTED: previously planned movement interrupted; not successful completion.
+
+A vessel disappearing from Little Navmap is not itself a completion. COMPLETE refers to actual recovery of the nominal route. If left_tracking=1, the vessel left the tracking bubble at least once in the encounter. A non-zero peer_track_lost means separation evidence is incomplete.
+
+KNOWN LIMITATIONS
+
+The water probe operates on X-Plane's terrain representation, not visual water colour or bathymetry. Missing/dry/invalid/mismatched hits reject the lateral candidate. A sample outside the tracking circle is also rejected. One shared on-demand probe may verify a remote passage if the simulator actually has suitable scenery; its creation does not load scenery or establish water coverage.
+
+Observed PROBE_MISSED events near 4 degrees west (around 53.898 N, 3.9999 W in the user's Irish Sea test) suggest a possible scenery boundary or availability limitation. This is not a confirmed cause and does not establish land. Repeated missed probes can leave an encounter unresolved. Late entrants and crowded or restricted routes may also remain unresolved. Overlapping LNM icons are not direct evidence of physical hull overlap.
+
+SeaTraffic is simulated traffic, not a certified maritime collision-avoidance system. It cannot guarantee collision-free transit in all scenarios. It does not correct arbitrary route geometry or replace sound route design.
+
+For a reproducible bug report, include the simulator date/time, aircraft location, visibility settings, route IDs, vessel names, X-Plane Log.txt event excerpt, and the probe coordinates if supplied. Private schedules and assignments need not be shared publicly.
