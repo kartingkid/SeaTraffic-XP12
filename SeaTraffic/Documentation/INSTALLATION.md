@@ -1,21 +1,25 @@
-# SeaTraffic v3.4 — Installation
+# SeaTraffic v3.5 — Installation
 
-## Current release: SeaTraffic v3.4
+## Current release: SeaTraffic v3.5
 
-**Use the v3.4 plugin and Studio.** Read [SeaTraffic-v3.4-Collision-Avoidance-Supplement.pdf](SeaTraffic-v3.4-Collision-Avoidance-Supplement.pdf) and [V3.4-RELEASE-NOTES.md](V3.4-RELEASE-NOTES.md) for the current collision avoidance, tracking and diagnostic behaviour. The Edition 3 manual and earlier supplements remain available for unchanged features. The new public package includes 20 km rendering and 75 km tracking. Keep personal settings and configurations when upgrading; do not replace them with the supplied sample data unintentionally. Detailed collision diagnostics is off by default; automatic collision avoidance remains active. LittleXpconnect and Regions downloads retain their previous versions. The following earlier guide text is retained for other installation, operation and reference details; this section supersedes its older version and visibility guidance.
+Read [SeaTraffic-v3.5-Vessel-Integration-Supplement.pdf](SeaTraffic-v3.5-Vessel-Integration-Supplement.pdf) and [V3.5-RELEASE-NOTES.md](V3.5-RELEASE-NOTES.md). All fourteen vessel types are supported in Route Studio and the XP12 map; use the illustrated key for map symbols. The updated SeaTraffic-LittleXpconnect-v3.5 download enables kinds 1–14 in Little Navmap; its upstream identity is unchanged. The optional XP-Ship-Studio-v3.5-Source.zip is a separate MIT-licensed converter source download requiring Python, Tkinter, NumPy and Pillow. It contains no vessel models or textures. Regions and the previously published sample route/vessel files are unchanged. For an upgrade, back up the plugin and Studio workspace; preserve your routes, vessel catalogue, assignments, settings, lighting and models. Install the new plugin binary AND map_icons/vessel_types.png together. Use the new Studio source and docs; keep your personal workspace. Legacy per-vessel/category map PNGs are no longer used; never remove a referenced model texture. See the new supplement for vessel import/deployment and longer ripple wakes. This Linux runtime requires GLIBC symbol versions up to 2.38; other library dependencies also apply. The public visibility configuration retains 20 km render / 75 km tracking; private preferences and ferry frequencies are not included. The existing Edition 3 manual and earlier supplements remain valid for historical and unchanged features.
 
 
 ## Requirements
 
 X-Plane 12 on Linux x86-64, glibc 2.38 or later, libGL.so.1, and permission to write to Resources/plugins. Debian 13 with AMD/Vulkan is the tested environment. Other platforms are unverified. Some legacy routes reference separately installed OpenSceneryX models. Python, Studio, Qt and compilers are not needed for the prebuilt runtime.
 
-## Install the runtime
+## Fresh installation (or clean replacement using the public sample data)
 
 1. Close X-Plane. Move any existing SeaTraffic folder to a safe backup location outside Resources/plugins.
 2. Extract the complete Linux runtime release archive (not the GitHub source ZIP).
 3. Copy the supplied SeaTraffic folder into X-Plane 12/Resources/plugins/.
 4. Verify that SeaTraffic/64/lin.xpl exists, with no extra nested SeaTraffic directory. Keep all supplied model, texture, icon and wake paths intact.
 5. Start X-Plane near a covered route and check for moving vessels and the SeaTraffic plugin menu.
+
+## Upgrade a personalised installation
+
+With X-Plane and Studio closed, back up the complete existing plugin directory and Studio workspace outside Resources/plugins. For a previously working v3.4 or v3.5 development installation, preserve the user-owned route database, route assignments, route settings, route terminals, vessel catalogue, ship geometry and textures, wake resources, lighting/smoke configuration, region selections and preferences. Compare the new support resources with your installation before merging them; install the v3.5 binary and the shared `map_icons/vessel_types.png` atlas together. Do not copy the sample route/catalogue files over personal ones. Keep any PNG referenced by an OBJ8 model; retired standalone map icons are not model textures. For substantially older versions, use a separate clean installation of the complete runtime and migrate compatible user data through Studio rather than mixing unknown versions. Restart X-Plane after deploying changes.
 
 ## Select a region without Studio
 
@@ -40,10 +44,10 @@ Use only matching configuration sets and compatible vessel resources. Replacing 
 
 The 30 generic wake files are only part of the resource set; individual vessel wakes also need their referenced textures. Keep the entire supplied runtime together.
 
-For source compilation see BUILD_LINUX.md and the Makefile. Back up the installed binary before replacing it. The optional modified Little Xpconnect connector is supplied as a separate v3.1 release asset.
+For source compilation see BUILD_LINUX.md and the Makefile. Back up the installed binary before replacing it. The optional modified Little Xpconnect connector is supplied as a separate v3.5 release asset.
 
-SeaTraffic v3.4 retains compatibility with legacy continuous route settings. See the v3.2 scheduling supplement for timetable configuration.
+SeaTraffic v3.5 retains compatibility with legacy continuous route settings. See the v3.2 scheduling supplement for timetable configuration.
 
 ## Fleet and region compatibility
 
-Install the complete v3.4 runtime, including ships/, smoke/, ships.csv and vessel_smoke.csv. Use SeaTraffic-Regions-v3.3.1.zip for a regional configuration. Back up personal configuration first. Copy the chosen region's route files and standard ships.csv and vessel_smoke.csv together; do not replace them with older catalogue files. The region package does not replace model or smoke resources. Studio is optional.
+Install the complete v3.5 runtime, including ships/, smoke/, ships.csv and vessel_smoke.csv. Use SeaTraffic-Regions-v3.3.1.zip for a regional configuration. Back up personal configuration first. Copy the chosen region's route files and standard ships.csv and vessel_smoke.csv together; do not replace them with older catalogue files. The region package does not replace model or smoke resources. Studio is optional.

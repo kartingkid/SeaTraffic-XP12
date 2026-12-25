@@ -43,7 +43,8 @@ def import_config(folder):
     if errors or w: raise ValueError('\n'.join((errors+w)[:10]))
     import seatraffic_deploy as dep
     # Stage and validate all incoming files before touching local configuration.
-    paths=set(Path(n) for n in names) | dep.resource_paths(source) | dep.smoke_paths(source)
+    from seatraffic_wakes import shared_resources
+    paths=set(Path(n) for n in names) | dep.resource_paths(source) | dep.smoke_paths(source) | shared_resources(source)
     with (source/'ships.csv').open(newline='',encoding='utf-8-sig') as f:
         for row in csv.DictReader(f):
             dep.check_ship(row)
@@ -57,6 +58,7 @@ def import_config(folder):
             if str(rel) not in names and local.exists() and dep.digest(local)!=dep.digest(src):
                 raise ValueError('Local resource differs; import cancelled to protect local work: '+str(rel))
             dst.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(src,dst)
+        shared_resources(stage)
         after={str(rel):dep.digest(stage/rel) for rel in paths}
         backup = dep.transaction(ROOT,stage,after,'WorkspaceImport-')
     return dict(backup=backup, routes=len(r), configuration=len(names),

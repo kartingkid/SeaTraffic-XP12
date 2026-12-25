@@ -50,7 +50,7 @@ for _mod in ('numpy', 'PIL'):
         break
 HAVE_RENDER = RENDER_MISSING is None
 
-APP_NAME = 'SeaTraffic Route Studio v3.4'
+APP_NAME = 'SeaTraffic Route Studio v3.5'
 NAVY, ACCENT, BG, PANEL = '#14213d', '#2a6fdb', '#eef1f6', '#ffffff'
 TEXT, MUTED, LINE = '#1d2433', '#6b7790', '#d5dbe6'
 OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
@@ -511,7 +511,7 @@ class ShipBuilderDialog(tk.Toplevel):
         try:
             kind, liv = self.kind(), self.livery()
             op, pp, info = self.sg.write(kind, self.length(), liv, self.tmp, self.origin(), self.seed, 'preview')
-            mesh = core.load_obj8(op, max_faces=20000)
+            mesh = core.load_obj8(op)
             tex = core.load_texture(pp)
             w, h = max(300, self.canvas.winfo_width()), max(200, self.canvas.winfo_height())
             img = core.render_image(mesh, tex, self.rot.get(), 0.28, w, h, zoom=1.9)
@@ -876,6 +876,7 @@ class VesselTab(ttk.Frame):
         self.tex = None
         self._photo = None
         self._full_job = None
+        self._fast_job = None
 
         paned = ttk.PanedWindow(self, orient='horizontal')
         paned.pack(fill='both', expand=True)
@@ -935,11 +936,11 @@ class VesselTab(ttk.Frame):
         c = self.canvas
         c.bind('<ButtonPress-1>', self.drag_start)
         c.bind('<B1-Motion>', self.drag_move)
-        c.bind('<ButtonRelease-1>', lambda e: self.schedule_full())
+        c.bind('<ButtonRelease-1>', self.drag_end)
         c.bind('<MouseWheel>', lambda e: self.zoom_by(1.1 if e.delta > 0 else 1 / 1.1))
         c.bind('<Button-4>', lambda e: self.zoom_by(1.1))
         c.bind('<Button-5>', lambda e: self.zoom_by(1 / 1.1))
-        c.bind('<Configure>', lambda e: self.redraw())
+        c.bind('<Configure>', lambda e: self.schedule_full())
 
         self.refresh()
         dirs = self.settings.get('vessel_dirs', [])
@@ -992,9 +993,11 @@ class VesselTab(ttk.Frame):
             self.catalogue_by_uid[v.uid] = row
             if row['ship_id'] in ids and row.get('enabled') != '0':
                 self.assigned_uids.add(v.uid)
+        blocked = sorted(ids - {r['ship_id'] for r in ships if r['enabled']=='1'})
         self.assignment_status.configure(text=(route.name + ': ' +
+            ('Blocked assignment — enable catalogue vessel(s): '+', '.join(blocked) if blocked else
             ('%d enabled assigned vessel(s)' % len(self.assigned_uids) if self.assigned_uids else
-             'Automatic selection (no enabled registered assignments)')) if route else 'Select one route')
+             'Automatic selection (no enabled registered assignments)'))) if route else 'Select one route')
         keep = self.selected()
         target = next((v.uid for v in self.vessels if v.uid in self.assigned_uids), None)
         if keep and keep.uid in self.assigned_uids:
@@ -1030,6 +1033,7 @@ class VesselTab(ttk.Frame):
         v = self.selected()
         self.cur, self.mesh, self.tex = v, None, None
         if not v:
+            self.redraw()
             return
         t = core.TYPE_BY_TOKEN.get(v.type)
         n_routes = self.route_counts().get(v.type, 0)
@@ -1051,9 +1055,8 @@ class VesselTab(ttk.Frame):
             try:
                 self.mesh = core.load_obj8(v.path)
                 m = self.mesh
-                lines.append('Model: %.1f x %.1f x %.1f m (X x Y x Z), %d triangles%s' % (
-                    m.dims[0], m.dims[1], m.dims[2], m.total_faces,
-                    '' if m.total_faces == len(m.faces) else ', preview shows %d' % len(m.faces)))
+                lines.append('Model: %.1f x %.1f x %.1f m (X x Y x Z), %s triangles (full mesh)' % (
+                    m.dims[0], m.dims[1], m.dims[2], format(m.total_faces, ',')))
                 lines.append(v.path)
                 lines.append(self.load_texture_for(m))
             except Exception as e:
@@ -1178,7 +1181,7 @@ class VesselTab(ttk.Frame):
         self.sync_route()
 
     def add_vessel(self):
-        from seatraffic_vessel_picker import choose_models
+        from seatraffic_vessel_picker import choose_models, catalogue_index, model_choice
         files = choose_models(self, initialdir=self.settings.get('last_vessel_dir') or ws.ROOT / 'ships')
         if not files:
             return
@@ -1187,7 +1190,8 @@ class VesselTab(ttk.Frame):
             messagebox.showinfo(APP_NAME, 'Wake objects are supporting resources, not vessel models.', parent=self)
             return
         self.settings['last_vessel_dir'] = os.path.dirname(files[0])
-        guesses = {p: core.guess_model_type(p) for p in files}          # generator names etc. are recognised
+        index = catalogue_index(ws.rows('ships.csv'), ws.ROOT)
+        guesses = {p: model_choice(p,index).category for p in files}  # catalogue classification takes priority
         unknown = [p for p in files if not guesses[p]]
         chosen = None
         if unknown:
@@ -1333,26 +1337,49 @@ class VesselTab(ttk.Frame):
             self.yaw += dx * 0.01
             self.pitch = max(-1.5, min(1.5, self.pitch + dy * 0.01))
             self._drag = (e.x, e.y)
-            self.redraw(fast=True)
+            self.request_fast()
+
+    def drag_end(self, e):
+        self._drag = None
+        self.schedule_full()
 
     def zoom_by(self, f):
         self.zoom = max(0.2, min(6.0, self.zoom * f))
-        self.redraw(fast=True)
+        self.request_fast()
         self.schedule_full()
 
+    def request_fast(self):
+        # Coalesce busy input events. The full triangle set is retained at
+        # half pixel resolution; no random holes while turning the vessel.
+        if self._fast_job is None:
+            self._fast_job = self.after(15, self._draw_fast)
+
+    def _draw_fast(self):
+        self._fast_job = None
+        self.redraw(fast=True)
+
     def schedule_full(self):
-        if self._full_job:
+        if self._full_job is not None:
             self.after_cancel(self._full_job)
-        self._full_job = self.after(180, self.redraw)
+        self._full_job = self.after(180, self._draw_full)
+
+    def _draw_full(self):
+        self._full_job = None
+        self.redraw()
 
     def tick(self):
         if self.spin.get() and self.mesh and self.winfo_viewable():
             self.yaw += 0.04
-            self.redraw(fast=True)
+            self.request_fast()
         self.after(70, self.tick)
 
     def redraw(self, fast=False):
-        self._full_job = None
+        if not fast:
+            for attr in ('_fast_job', '_full_job'):
+                job = getattr(self, attr)
+                if job is not None:
+                    self.after_cancel(job)
+                    setattr(self, attr, None)
         c = self.canvas
         c.delete('all')
         w, h = c.winfo_width(), c.winfo_height()
@@ -1365,7 +1392,7 @@ class VesselTab(ttk.Frame):
         c.create_text(8, h - 6, anchor='sw', text='Drag to rotate - scroll to zoom', fill='#6b7790', tags='hint')
         if HAVE_RENDER:
             try:
-                kw = dict(scale=0.5, limit=2500) if fast else {}
+                kw = dict(scale=0.5) if fast else {}
                 if self.tex is not None and self.flip_tex.get():
                     kw['flip'] = not self.tex.flip                  # manual override if a texture looks upside down
                 img = core.render_image(self.mesh, self.tex, self.yaw, self.pitch, w, h, self.zoom, **kw)
@@ -1476,6 +1503,7 @@ class App(tk.Tk):
         menu.add_command(label='Vessel catalogue...', command=lambda: dep.catalogue(self))
         menu.add_command(label='Vessel assignment report...', command=lambda: __import__('seatraffic_assignment_report').open_report(self))
         menu.add_command(label='Import new vessel models...', command=self.import_new_vessel_models)
+        menu.add_command(label='Set incoming vessels folder...', command=lambda: __import__('seatraffic_model_import').choose_incoming_folder(self))
         menu.add_command(label='Import plugin vessel resources...', command=self.import_vessel_resources)
         menu.add_separator()
         menu.add_command(label='Vessel Lighting Manager...', command=self.edit_lighting)
@@ -1503,6 +1531,8 @@ class App(tk.Tk):
         menu.add_command(label='Complete User and Technical Manual', command=lambda: open_help(self))
         menu.add_command(label='Animated Smoke and Fleet', command=lambda: __import__('seatraffic_help').open_v33_help(self))
         menu.add_command(label='Collision avoidance and tracking (v3.4)', command=lambda: __import__('seatraffic_help').open_v34_help(self))
+        menu.add_command(label='Vessel integration and wakes (v3.5)', command=lambda: __import__('seatraffic_help').open_v35_help(self))
+        menu.add_command(label='X-Plane vessel map symbols', command=lambda: __import__('seatraffic_help').open_v35_help(self, section='7. X-Plane map symbol key'))
         topics = tk.Menu(menu, tearoff=0)
         for label, page in TOPICS:
             topics.add_command(label=label, command=lambda n=page: open_help(self, n))
@@ -2607,11 +2637,11 @@ class App(tk.Tk):
     def import_vessel_resources(self):
         folder = filedialog.askdirectory(parent=self, title='Installed plugin resource folder')
         if not folder: return
-        if not messagebox.askyesno(APP_NAME, 'Copy catalogue models and textures into workspace, replacing matching local files?', parent=self): return
+        if not messagebox.askyesno(APP_NAME, 'Copy catalogue models, textures and complete shared wake assets into workspace? Existing affected files will be backed up before replacement.', parent=self): return
         try:
             n = dep.import_resources(folder)
             self.vessel_tab.sync_route()
-            messagebox.showinfo(APP_NAME, 'Imported %d resource files.' % n, parent=self)
+            messagebox.showinfo(APP_NAME, 'Imported and verified %d vessel and wake resource files.' % n, parent=self)
         except Exception as e: messagebox.showerror(APP_NAME, str(e), parent=self)
 
     def edit_waypoints(self):
@@ -2647,10 +2677,15 @@ class App(tk.Tk):
         try:
             folder = filedialog.askdirectory(parent=self, title='Select installed SeaTraffic plugin', initialdir=os.path.expanduser('~/X-Plane 12/Resources/plugins/SeaTraffic'))
             if not folder: return
+            if not dep.prompt_local_activation(self): return
+            self.vessel_tab.sync_route()
             files = dep.vessel_plan(folder)
             smoke_count=sum(p in dep.SMOKE_ASSETS for p in files)
+            ships=ws.rows('ships.csv')
+            enabled=sum(r['enabled']=='1' for r in ships)
+            catalogue_summary=f'\nCatalogue: {enabled} enabled, {len(ships)-enabled} disabled (not available to routes).'
             smoke_summary=('\nSmoke: vessel_smoke.csv and %d particle resources.' % smoke_count) if Path('vessel_smoke.csv') in files else '\nSmoke: no configuration present.'
-            if not messagebox.askyesno(APP_NAME, 'Deploy vessel catalogue and %d source files (including catalogue), plus generated lighting assets, to:\n%s\n\nInstalled routes and route settings are preserved. Close X-Plane first. Existing affected files will be backed up.' % (len(files),folder)+smoke_summary, parent=self): return
+            if not messagebox.askyesno(APP_NAME, 'Deploy vessel catalogue and %d source files (including catalogue), plus generated lighting assets, to:\n%s\n\nInstalled routes and route settings are preserved. Close X-Plane first. Existing affected files will be backed up.' % (len(files),folder)+catalogue_summary+smoke_summary, parent=self): return
             backup = dep.deploy_vessels(folder)
             messagebox.showinfo(APP_NAME, 'Vessel deployment verified. Backup: '+str(backup), parent=self)
         except Exception as e: messagebox.showerror(APP_NAME, str(e), parent=self)
@@ -2672,6 +2707,9 @@ class App(tk.Tk):
                     raise ValueError('Displayed routes do not match saved workspace. Reload before deployment.')
             folder = filedialog.askdirectory(parent=self, title='Select installed SeaTraffic plugin', initialdir=os.path.expanduser('~/X-Plane 12/Resources/plugins/SeaTraffic'))
             if not folder: return
+            if not dep.prompt_route_dependencies(self,folder):
+                self.vessel_tab.sync_route(); return
+            self.vessel_tab.sync_route()
             plan = dep.route_plan(folder)
             changes = '\n'.join(name + (' (unchanged)' if dep.digest(Path(folder)/name)==checksum else ' (update)') for name,checksum in plan.items())
             if not messagebox.askyesno(APP_NAME, 'Deploy route configuration only: '+regions.label()+'\nCurrently installed: '+dep.region_description(Path(folder))+'\nDestination: '+folder+'\n\n'+changes+'\n\nVessel catalogue, models, lighting, wakes and plugin binary are preserved. Close X-Plane first. Existing route files will be backed up.', parent=self): return
@@ -2691,6 +2729,8 @@ class App(tk.Tk):
                 # Compare canonical serialisations as coordinates may be rounded on save.
                 if warnings or core.format_routes_txt(saved,h) != core.format_routes_txt(self.routes,self.header):
                     raise ValueError('Displayed routes do not match saved workspace. Reload before deployment.')
+            if not dep.prompt_local_activation(self): return
+            self.vessel_tab.sync_route()
             files = dep.plan()
             folder = filedialog.askdirectory(parent=self, title='Select installed SeaTraffic plugin', initialdir=os.path.expanduser('~/X-Plane 12/Resources/plugins/SeaTraffic'))
             if not folder: return

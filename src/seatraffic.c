@@ -35,7 +35,7 @@ float   s_cached_x_coords  [MAX_COORDS];      // the map x coordinates, at which
 float   s_cached_y_coords  [MAX_COORDS];      // the map y coordinates, at which we will draw our icons
 float   s_cached_lon_coords[MAX_COORDS];      // the real latitudes, that correspond to our cached map (x, y) coordinates
 float   s_cached_lat_coords[MAX_COORDS];      // the real latitudes, that correspond to our cached map (x, y) coordinates
-float   s_icon_width                    = 0;  // the width, in map units, that we should draw our icons
+float   s_icon_width                    = 0;  // fallback icon width in map units
 int     s_num_cached_coords             = 0;
 
 static XPLMMenuCheck check1;
@@ -64,9 +64,20 @@ static int st_show_smoke = 1;
 static int st_collision_diagnostics = 0;
 static char mypath[PATH_MAX], *relpath;
 
-/* Stage 54E.7f: validated map icon resources. */
-static int st_map_icon_available[ship_kind_count];
-static char st_map_icon_paths[ship_kind_count][PATH_MAX];
+/* Macro L5.10: one shared 4 x 4 icon atlas for all fourteen ship kinds. */
+#define ST_MAP_SHEET_REL "map_icons/vessel_types.png"
+#define ST_MAP_SHEET_COLS 4
+#define ST_MAP_SHEET_ROWS 4
+#define ST_MAP_CELL_PX 64
+static int st_map_sheet_available;
+static char st_map_sheet_path[PATH_MAX];
+
+/* Keep the generated sheet, ship_kind_t and this index calculation aligned. */
+typedef char st_map_sheet_kind_order_check[
+    (leisure == 0 && tourist == 1 && cruise == 2 && ped_sml == 3 &&
+     ped_med == 4 && veh_sml == 5 && veh_med == 6 && veh_big == 7 &&
+     cargo == 8 && tanker == 9 && fishing == 10 && military == 11 &&
+     tug == 12 && service == 13 && ship_kind_count == 14) ? 1 : -1];
 
 const char * drefs[] = {NULL}; // nst0022
 
@@ -85,10 +96,10 @@ const ship_t ships[ship_kind_count] =
     {  8, 95, "cargo"   },	/* ~15.5 knots */
     {  8,125, "tanker"  },	/* ~15.5 knots */
     /* Explicit catalogue dimensions/speed still override these defaults. */
-    {  5, 15, "fishing" },
-    { 10, 65, "military"},
-    {  5, 15, "tug"     },
-    {  6, 20, "service" },
+    {  5, 15, "fishing" },  /* ~9.7 knots */
+    { 10, 65, "military"},  /* ~19.4 knots */
+    {  5, 15, "tug"     },  /* ~9.7 knots */
+    {  6, 20, "service" },  /* ~11.7 knots */
 };
 
 
@@ -684,8 +695,8 @@ static int st_side_speed_ready(const active_route_t *a, float speed)
  */
 /* Start moving ripple pairs before full cruising speed.  Attached hull-side
  * foam retains its accepted 98% gate.  The common two-knot minimum, wake
- * enable, rendering range, berth state, lifetime and instance limits remain
- * unchanged.  Use the effective route/catalogue cruising speed. */
+ * enable, rendering range, berth state and global instance limit remain
+ * unchanged. Use the effective route/catalogue cruising speed. */
 #define ST_RIPPLE_START_FRACTION 0.75f
 
 static int st_ripple_speed_ready(const active_route_t *a, float speed)
@@ -696,12 +707,14 @@ static int st_ripple_speed_ready(const active_route_t *a, float speed)
            speed >= ST_RIPPLE_START_FRACTION * cruise;
 }
 
-#define ST_RIPPLE_PAIRS          12
+/* Macro L5.16: carry the lateral ripple trail to the stern wake tail.
+ * Keep the global instance budget; space emissions further apart on
+ * long wakes instead of overwriting live pairs at a fixed interval. */
+#define ST_RIPPLE_PAIRS          28
 #define ST_RIPPLE_INTERVAL       2.0f
-#define ST_RIPPLE_LIFETIME       24.0f
+#define ST_RIPPLE_MIN_LIFETIME  24.0f
+#define ST_RIPPLE_MAX_LIFETIME  96.0f
 #define ST_RIPPLE_PROPAGATION    1.5f
-#define ST_RIPPLE_FADE1          8.0f
-#define ST_RIPPLE_FADE2          16.0f
 #define ST_RIPPLE_HEIGHT         0.120f
 #define ST_RIPPLE_MAX_INSTANCES  512
 #define ST_RIPPLE_ORIGIN_LENGTH  0.10f
@@ -716,6 +729,7 @@ typedef struct {
 
     float heading;
     float born;
+    float lifetime;  /* Fixed at emission; old waves do not follow the ship. */
 
     int fade;
     int active;
@@ -881,6 +895,41 @@ static int st_wake_kind(const active_route_t *a)
            st_vessel_semilen_m(a) >= WAKE_MED ? 1 : 0;
 }
 
+/* Same age limit for the shared stern patches and ripple reach calculation.
+ * These choices already include route/catalogue wake size overrides. */
+static float st_trail_lifetime(int kind)
+{
+    return kind == 2 ? ST_TRAIL_LIFETIME_BIG :
+           kind == 1 ? ST_TRAIL_LIFETIME_MED :
+                       ST_TRAIL_LIFETIME;
+}
+
+/* On a steady course, a stern patch begins about 90 percent of the
+ * vessel length behind the ripple origin. Allow the time needed to
+ * travel that distance, plus one patch interval for the tail overlap.
+ * Small ships retain at least their original 24-second trail.
+ * Bound very long or unusually slow vessels for predictable resource use.
+ * These are age-based wake reach estimates, not a rigid ship-relative mesh. */
+static float st_ripple_lifetime_for(float length, float speed, int kind)
+{
+    if (!isfinite(length) || length <= 0.0f ||
+        !isfinite(speed) || speed < ST_TRAIL_MIN_SPEED)
+        return ST_RIPPLE_MIN_LIFETIME;
+
+    float lifetime = st_trail_lifetime(kind) +
+        (length * (1.0f - ST_RIPPLE_ORIGIN_LENGTH)) / speed +
+        ST_TRAIL_INTERVAL;
+    return fminf(ST_RIPPLE_MAX_LIFETIME,
+                 fmaxf(ST_RIPPLE_MIN_LIFETIME, lifetime));
+}
+
+static float st_ripple_interval_for(float lifetime)
+{
+    /* Reserve one slot for the emission/expiry boundary. */
+    return fmaxf(ST_RIPPLE_INTERVAL,
+                 lifetime / (ST_RIPPLE_PAIRS - 1));
+}
+
 /*
  * Stage 54F.4b:
  * Ripple instance management.
@@ -1002,7 +1051,8 @@ static int st_ripple_position(
 
     if (!isfinite(age) ||
         age < 0.0f ||
-        age >= ST_RIPPLE_LIFETIME ||
+        !isfinite(p->lifetime) ||
+        age >= p->lifetime ||
         !isfinite(p->heading))
         return 0;
 
@@ -1094,15 +1144,17 @@ static void st_ripples_update(
 
         if (!isfinite(age) ||
             age < 0.0f ||
-            age >= ST_RIPPLE_LIFETIME)
+            !isfinite(p->lifetime) ||
+            age >= p->lifetime)
         {
             st_ripple_destroy(p);
             continue;
         }
 
+        /* Stretch the existing three fade stages with the wake reach. */
         int fade =
-            age < ST_RIPPLE_FADE1 ? 0 :
-            age < ST_RIPPLE_FADE2 ? 1 : 2;
+            age < p->lifetime / 3.0f ? 0 :
+            age < p->lifetime * (2.0f / 3.0f) ? 1 : 2;
 
         if (fade != p->fade)
         {
@@ -1134,36 +1186,40 @@ static void st_ripples_update(
 static void st_ripple_spawn(
     st_wake_trail_t *t,
     active_route_t *a,
-    float now)
+    float now,
+    float speed)
 {
     float length;
     float beam;
     float angle;
     float rear;
     float half_width;
+    float lifetime;
 
     st_ripple_pair_t *p;
 
     if (!st_ripple_resources_ready(a))
         return;
 
-    if (!isfinite(now))
+    if (!isfinite(now) || !st_ripple_speed_ready(a, speed))
         return;
-
-    if (now < t->last_ripple_spawn)
-        t->last_ripple_spawn = -1000.0f;
-
-    if (now - t->last_ripple_spawn <
-        ST_RIPPLE_INTERVAL)
-        return;
-
-    t->last_ripple_spawn = now;
 
     length = st_wake_length_m(a);
     beam = st_wake_beam_m(a);
 
     if (length <= 0.0f || beam <= 0.0f)
         return;
+
+    lifetime = st_ripple_lifetime_for(length, speed, st_wake_kind(a));
+
+    if (now < t->last_ripple_spawn)
+        t->last_ripple_spawn = -1000.0f;
+
+    if (now - t->last_ripple_spawn <
+        st_ripple_interval_for(lifetime))
+        return;
+
+    t->last_ripple_spawn = now;
 
     if (!isfinite(a->drawinfo.x) ||
         !isfinite(a->drawinfo.y) ||
@@ -1180,20 +1236,37 @@ static void st_ripple_spawn(
     half_width = beam *
         ST_RIPPLE_ORIGIN_BEAM;
 
-    p = &t->ripples[t->next_ripple];
+    /* Prefer a free slot (e.g. after a change in speed). Only recycle
+     * the oldest pair when this vessel's entire ring really is full. */
+    int slot = t->next_ripple;
+    int oldest = slot;
+    for (int i = 0; i < ST_RIPPLE_PAIRS; ++i)
+    {
+        int index = (t->next_ripple + i) % ST_RIPPLE_PAIRS;
+        if (!t->ripples[index].active)
+        {
+            slot = index;
+            break;
+        }
+        if (t->ripples[index].born < t->ripples[oldest].born)
+            oldest = index;
+        if (i == ST_RIPPLE_PAIRS - 1)
+            slot = oldest;
+    }
+    p = &t->ripples[slot];
+
+    /* Do not evict a live pair just because another ship is using the
+     * global instance budget. A full local ring can recycle its own pair. */
+    if (!p->active &&
+        st_ripple_instance_count + 2 > ST_RIPPLE_MAX_INSTANCES)
+        return;
 
     st_ripple_destroy(p);
-
-    t->next_ripple =
-        (t->next_ripple + 1) %
-        ST_RIPPLE_PAIRS;
-
-    if (st_ripple_instance_count + 2 >
-        ST_RIPPLE_MAX_INSTANCES)
-        return;
+    t->next_ripple = (slot + 1) % ST_RIPPLE_PAIRS;
 
     p->heading = a->drawinfo.heading;
     p->born = now;
+    p->lifetime = lifetime;
 
     for (int side = 0; side < 2; side++)
     {
@@ -1358,9 +1431,7 @@ static void st_wake_trails_update(float now, float view_x, float view_z)
             if (!p->active) continue;
             age=now-p->born;
             kind=st_wake_kind(t->owner);
-            lifetime=(kind==2) ? ST_TRAIL_LIFETIME_BIG :
-                     (kind==1) ? ST_TRAIL_LIFETIME_MED :
-                                 ST_TRAIL_LIFETIME;
+            lifetime=st_trail_lifetime(kind);
             fade1=(kind==2) ? 15.0f :
       (kind==1) ? 7.5f : 5.0f;
             fade2=(kind==2) ? 33.0f :
@@ -1527,7 +1598,7 @@ static void st_wake_trails_update(float now, float view_x, float view_z)
          * This is independent of stern patch timing.
          */
         if (st_ripple_speed_ready(a, speed))
-            st_ripple_spawn(t, a, now);
+            st_ripple_spawn(t, a, now, speed);
 
         if (now-t->last_spawn<ST_TRAIL_INTERVAL) continue;
         p=&t->patches[t->next_patch];
@@ -5365,299 +5436,85 @@ static void posixify(char *path)
  Plugin entry points
  **********************************************************************/
 
-/* Validate map icon resources once during startup. */
+/* Validate the common atlas once at startup; map failure is nonfatal. */
 static void st_map_icons_init(void)
 {
-    char absolute_path[PATH_MAX];
-    char message[PATH_MAX + 128];
+    static const unsigned char png_signature[8] =
+        {137, 80, 78, 71, 13, 10, 26, 10};
+    char absolute_path[PATH_MAX], message[PATH_MAX + 128];
+    unsigned char header[33];
     struct stat info;
     FILE *fh;
 
-    int available = 0;
-    int missing = 0;
-
-    memset(st_map_icon_available, 0,
-           sizeof(st_map_icon_available));
-
-    memset(st_map_icon_paths, 0,
-           sizeof(st_map_icon_paths));
-
-    for (size_t i = 0;
-         i < sizeof(default_icon_library) /
-             sizeof(default_icon_library[0]);
-         ++i)
+    st_map_sheet_available = 0;
+    st_map_sheet_path[0] = '\0';
+    int n = snprintf(absolute_path, sizeof(absolute_path), "%s%s",
+                     mypath, ST_MAP_SHEET_REL);
+    int r = snprintf(st_map_sheet_path, sizeof(st_map_sheet_path), "%s%s",
+                     relpath, ST_MAP_SHEET_REL);
+    if (n < 0 || (size_t)n >= sizeof(absolute_path) ||
+        r < 0 || (size_t)r >= sizeof(st_map_sheet_path))
     {
-        int kind = (int)default_icon_library[i].kind;
-
-        const char *original =
-            default_icon_library[i].name;
-
-        if (kind < 0 || kind >= ship_kind_count ||
-            !original)
-            continue;
-
-        const char *filename = strrchr(original, '/');
-
-        filename = filename ? filename + 1 : original;
-
-        int n = snprintf(
-            absolute_path,
-            sizeof(absolute_path),
-            "%s%s", mypath, filename);
-
-        int r = snprintf(
-            st_map_icon_paths[kind],
-            sizeof(st_map_icon_paths[kind]),
-            "%s%s", relpath, filename);
-
-        if (n < 0 ||
-            (size_t)n >= sizeof(absolute_path) ||
-            r < 0 ||
-            (size_t)r >= sizeof(st_map_icon_paths[kind]))
-        {
-            missing++;
-
-            XPLMDebugString(
-                "SeaTraffic: Map icon path too long\n");
-
-            continue;
-        }
-
-        if (stat(absolute_path, &info) != 0 ||
-            !S_ISREG(info.st_mode) ||
-            info.st_size < 8)
-        {
-            missing++;
-
-            snprintf(
-                message, sizeof(message),
-                "SeaTraffic: Map icon unavailable: %s\n",
-                absolute_path);
-
-            XPLMDebugString(message);
-            continue;
-        }
-
-        /* Confirm that the file is readable and has
-           the expected PNG signature. */
-        static const unsigned char png_signature[8] =
-        {
-            137, 80, 78, 71, 13, 10, 26, 10
-        };
-
-        unsigned char signature[8];
-        size_t bytes_read;
-
-        fh = fopen(absolute_path, "rb");
-
-        if (!fh)
-        {
-            missing++;
-
-            snprintf(
-                message, sizeof(message),
-                "SeaTraffic: Map icon unreadable: %s\n",
-                absolute_path);
-
-            XPLMDebugString(message);
-            continue;
-        }
-
-        bytes_read = fread(
-            signature, 1, sizeof(signature), fh);
-
-        fclose(fh);
-
-        if (bytes_read != sizeof(signature) ||
-            memcmp(signature, png_signature,
-                   sizeof(signature)) != 0)
-        {
-            missing++;
-
-            snprintf(
-                message, sizeof(message),
-                "SeaTraffic: Invalid map icon PNG: %s\n",
-                absolute_path);
-
-            XPLMDebugString(message);
-            continue;
-        }
-
-        st_map_icon_available[kind] = 1;
-        available++;
+        XPLMDebugString("SeaTraffic: Map icon sheet path too long\n");
+        return;
     }
 
-    snprintf(
-        message, sizeof(message),
-        "SeaTraffic: Map icons validated: "
-        "%d available, %d unavailable\n",
-        available, missing);
-
-    XPLMDebugString(message);
-}
-
-
-/* Stage 54E.7g: validate individual vessel icons. */
-static void st_vessel_map_icons_init(void)
-{
-    size_t available = 0;
-    size_t fallback = 0;
-
-    char absolute_path[PATH_MAX];
-    char relative_icon[1024];
-    char message[PATH_MAX + 256];
-
-    static const unsigned char png_signature[8] =
+    if (stat(absolute_path, &info) != 0 || !S_ISREG(info.st_mode) ||
+        info.st_size < (long)sizeof(header) || !(fh = fopen(absolute_path, "rb")))
     {
-        137, 80, 78, 71, 13, 10, 26, 10
-    };
-
-    for (size_t i = 0; i < vessels_count(); ++i)
-    {
-        /*
-         * Catalogue storage is owned by vessels.c.
-         * Only initialise the cached icon fields.
-         */
-        st_vessel_t *v =
-            (st_vessel_t *)vessels_get(i);
-
-        if (!v)
-            continue;
-
-        v->map_icon_available = 0;
-        v->map_icon_path[0] = '\0';
-
-        if (!v->enabled)
-            continue;
-
-        size_t len = strlen(v->model);
-
-        if (len < 4 ||
-            strcmp(v->model + len - 4, ".obj") != 0)
-        {
-            fallback++;
-            continue;
-        }
-
-        int n = snprintf(
-            relative_icon,
-            sizeof(relative_icon),
-            "%.*s_icon.png",
-            (int)(len - 4),
-            v->model);
-
-        if (n < 0 ||
-            (size_t)n >= sizeof(relative_icon))
-        {
-            fallback++;
-            continue;
-        }
-
-        n = snprintf(
-            absolute_path,
-            sizeof(absolute_path),
-            "%s%s", mypath, relative_icon);
-
-        if (n < 0 ||
-            (size_t)n >= sizeof(absolute_path))
-        {
-            fallback++;
-            continue;
-        }
-
-        n = snprintf(
-            v->map_icon_path,
-            sizeof(v->map_icon_path),
-            "%s%s", relpath, relative_icon);
-
-        if (n < 0 ||
-            (size_t)n >= sizeof(v->map_icon_path))
-        {
-            v->map_icon_path[0] = '\0';
-            fallback++;
-            continue;
-        }
-
-        struct stat info;
-
-        if (stat(absolute_path, &info) != 0 ||
-            !S_ISREG(info.st_mode) ||
-            info.st_size < 8)
-        {
-            v->map_icon_path[0] = '\0';
-            fallback++;
-            continue;
-        }
-
-        FILE *fh = fopen(absolute_path, "rb");
-
-        if (!fh)
-        {
-            v->map_icon_path[0] = '\0';
-            fallback++;
-            continue;
-        }
-
-        unsigned char signature[8];
-
-        size_t bytes_read = fread(
-            signature, 1, sizeof(signature), fh);
-
-        fclose(fh);
-
-        if (bytes_read != sizeof(signature) ||
-            memcmp(signature, png_signature,
-                   sizeof(signature)) != 0)
-        {
-            v->map_icon_path[0] = '\0';
-            fallback++;
-            continue;
-        }
-
-        v->map_icon_available = 1;
-        available++;
-
-        snprintf(
-            message, sizeof(message),
-            "SeaTraffic: Individual map icon: %s | %s\n",
-            v->ship_id, v->map_icon_path);
-
+        snprintf(message, sizeof(message),
+                 "SeaTraffic: Map icon sheet unavailable: %s\n", absolute_path);
         XPLMDebugString(message);
+        return;
     }
-
-    snprintf(
-        message, sizeof(message),
-        "SeaTraffic: Individual map icons validated: "
-        "%zu available, %zu using category fallback\n",
-        available, fallback);
-
-    XPLMDebugString(message);
+    size_t got = fread(header, 1, sizeof(header), fh);
+    fclose(fh);
+    /* PNG signature and first IHDR chunk: 256 x 256, 8-bit RGBA. */
+    if (got != sizeof(header) ||
+        memcmp(header, png_signature, sizeof(png_signature)) != 0 ||
+        memcmp(header + 8, "\x00\x00\x00\x0dIHDR", 8) != 0)
+    {
+        XPLMDebugString("SeaTraffic: Invalid map icon sheet PNG header\n");
+        return;
+    }
+    unsigned long width = ((unsigned long)header[16] << 24) |
+                          ((unsigned long)header[17] << 16) |
+                          ((unsigned long)header[18] << 8) | header[19];
+    unsigned long height = ((unsigned long)header[20] << 24) |
+                           ((unsigned long)header[21] << 16) |
+                           ((unsigned long)header[22] << 8) | header[23];
+    if (width != ST_MAP_SHEET_COLS * ST_MAP_CELL_PX ||
+        height != ST_MAP_SHEET_ROWS * ST_MAP_CELL_PX ||
+        header[24] != 8 || header[25] != 6)
+    {
+        XPLMDebugString("SeaTraffic: Invalid map icon sheet dimensions/format\n");
+        return;
+    }
+    st_map_sheet_available = 1;
+    XPLMDebugString("SeaTraffic: Shared map icon sheet ready (14 categories)\n");
+    XPLMDebugString("SeaTraffic: Map icons use fixed 40 UI-unit size\n");
 }
 
 
-/* Select the best available map icon for a vessel. */
-static const char *st_vessel_map_icon(
-    const active_route_t *a)
+/* Registered vessels use their actual catalogue category; legacy boats
+ * use the route category. No per-vessel icon filename or texture lookup. */
+static int st_vessel_map_cell(const active_route_t *a, int *s, int *t)
 {
-    if (!a || !a->route)
-        return NULL;
-
-    if (a->vessel &&
-        a->vessel->map_icon_available &&
-        a->vessel->map_icon_path[0])
-    {
-        return a->vessel->map_icon_path;
-    }
+    if (!st_map_sheet_available || !a || !a->route)
+        return 0;
 
     int kind = (int)a->route->ship_kind;
+    if (a->vessel && (int)a->vessel->category >= 0 &&
+        a->vessel->category < ship_kind_count)
+        kind = (int)a->vessel->category;
 
     if (kind < 0 || kind >= ship_kind_count)
-        return NULL;
+        return 0;
 
-    if (st_map_icon_available[kind])
-        return st_map_icon_paths[kind];
-
-    return NULL;
+    *s = kind % ST_MAP_SHEET_COLS;
+    /* Atlas rows are written top-down; the SDK's cell origin is bottom-left. */
+    *t = ST_MAP_SHEET_ROWS - 1 - kind / ST_MAP_SHEET_COLS;
+    return 1;
 }
 
 
@@ -5723,8 +5580,6 @@ PLUGIN_API int XPluginStart(char *outName, char *outSignature, char *outDescript
     assignments_init(mypath);
     route_settings_init(mypath);
     route_terminals_init(mypath);
-
-    st_vessel_map_icons_init();
 
     st_register_telemetry();
 
@@ -6026,6 +5881,7 @@ PLUGIN_API void XPluginReceiveMessage(XPLMPluginID inFrom, long inMessage, void 
             flightloop_registered = 1;
         }
         XPLMDebugString("SeaTraffic: Plugin initialized\n");
+        XPLMDebugString("SeaTraffic: Extended ripple wake reach enabled (L5.16)\n");
     }
 
     //if (ref_renopt)		/* change to rendering options causes SCENERY_LOADED */ // nst0022 2.3
@@ -6110,7 +5966,7 @@ void prep_cache(XPLMMapLayerID        layerID,
 	const float midpoint_x = (inTotalMapBoundsLeftTopRightBottom[0] + inTotalMapBoundsLeftTopRightBottom[2]) / 2;
 	const float midpoint_y = (inTotalMapBoundsLeftTopRightBottom[1] + inTotalMapBoundsLeftTopRightBottom[3]) / 2;
 
-  // we draw our icons to be 1000 meters wide in the map
+  // Geographic fallback: draw an icon 1000 metres wide if UI scaling is unavailable.
 
 	s_icon_width = XPLMMapScaleMeter(projectionID, midpoint_x, midpoint_y) * 1000;
 }
@@ -6228,7 +6084,8 @@ void draw_marking_icons(XPLMMapLayerID        layerID,
                         void                * inRefcon)
 {
 
-    if (!plugin_enabled ||
+    if (!st_map_sheet_available ||
+        !plugin_enabled ||
         !done_init ||
         !g_layer ||
         layerID != g_layer ||
@@ -6238,6 +6095,17 @@ void draw_marking_icons(XPLMMapLayerID        layerID,
         check2 != xplm_Menu_Checked)
   {
     return;
+  }
+
+  /* Like native map symbols, size in UI units rather than ground metres.
+     The SDK reports map units per UI unit each draw, including map zoom. */
+  float icon_width = s_icon_width; /* safe geographic fallback */
+  if (isfinite(mapUnitsPerUserInterfaceUnit) &&
+      mapUnitsPerUserInterfaceUnit > 0.0f)
+  {
+      const float screen_width = 40.0f * mapUnitsPerUserInterfaceUnit;
+      if (isfinite(screen_width) && screen_width > 0.0f)
+          icon_width = screen_width;
   }
 
   active_route_t  * a = active_routes;
@@ -6269,24 +6137,31 @@ void draw_marking_icons(XPLMMapLayerID        layerID,
     }
 
 
-    const char *icon_path = st_vessel_map_icon(a);
-
-    if (!icon_path)
+    int cell_s, cell_t;
+    if (!st_vessel_map_cell(a, &cell_s, &cell_t))
     {
         a = a->next;
         continue;
     }
 
-    XPLMDrawMapIconFromSheet( layerID,
-                              icon_path,
-                              0, 0,                     // draw the image cell at (s, t) == (0, 0)
-                                                        //    (i.e., the bottom left cell in the image)
-                              1, 1,                     // our sample image is one image cell wide, and one image cell tall
-                              x,
-                              y,
-                              xplm_MapOrientation_Map,  // orient the icon relative to the map itself, rather than relative to the UI
-                              0,                        // zero degrees rotation
-                              s_icon_width);
+    /* The glyph's bow points up. Apply vessel heading and the projection's
+       local true-north offset, keeping the existing map-relative orientation. */
+    float heading = a->drawinfo.heading;
+    float north = XPLMMapGetNorthHeading(projectionID, x, y);
+    if (!isfinite(heading) || !isfinite(north))
+    {
+        a = a->next;
+        continue;
+    }
+    float rotation = fmodf(fmodf(heading, 360.0f) + fmodf(north, 360.0f), 360.0f);
+    if (rotation < 0.0f) rotation += 360.0f;
+
+    XPLMDrawMapIconFromSheet(layerID, st_map_sheet_path,
+                            cell_s, cell_t,
+                            ST_MAP_SHEET_COLS, ST_MAP_SHEET_ROWS,
+                            x, y,
+                            xplm_MapOrientation_Map,
+                            rotation, icon_width);
     a = a->next;
   }
 }

@@ -8,6 +8,11 @@ ROOT = Path(__file__).resolve().parent / 'docs' / 'manual'
 TOPICS = [('Getting started', 9), ('Workspaces and regions',17), ('Import and export',19), ('Route creation and editing',21), ('Vessel catalogue',27), ('Vessel assignments',32), ('Route settings and wakes',29), ('Terminal alignment and docking',33), ('Navigation lighting',39), ('Vessel illumination',41), ('Visibility and tracking',45), ('Deployment and recovery',49), ('Little Navmap',52), ('Scheduling and seasonal operation',63), ('Animated smoke and fleet',64), ('Funnel geometry editor',65), ('Vessel assignment report',68)]
 LEGACY_PAGE_MAP = {1: 1, 5: 8, 9: 14, 17: 22, 19: 24, 21: 26, 25: 30, 27: 33, 29: 34, 32: 37, 33: 40, 39: 47, 41: 49, 42: 45, 45: 53, 49: 52, 51: 56, 52: 57, 53: 58, 54: 59}
 def open_help(parent, page=1):
+    # Catalogue and assignment dialog help now leads directly to the
+    # current workflow. The complete Edition 3 viewer remains available.
+    if page in (27, 32):
+        return open_v35_help(parent, section=(
+            '3. Import, review and enable' if page == 27 else '5. Assign and deploy'))
     page = LEGACY_PAGE_MAP.get(page, page)
     try:
         entries=json.loads((ROOT/'index.json').read_text(encoding='utf-8'))
@@ -88,3 +93,67 @@ def open_v34_help(parent):
     body.insert('1.0', content)
     body.configure(state='disabled')
     ttk.Button(w, text='Close', command=close).pack(pady=8)
+
+
+def open_v35_help(parent, section=None):
+    """Open the offline v3.5 companion text, optionally at a workflow section."""
+    try:
+        content = (ROOT.parent / 'SeaTraffic-v3.5-Vessel-Integration-Supplement.txt').read_text(encoding='utf-8')
+    except OSError as exc:
+        messagebox.showerror('Studio Help', str(exc), parent=parent)
+        return
+    w = tk.Toplevel(parent)
+    w.title('SeaTraffic v3.5 - Vessel integration and visual enhancements')
+    w.geometry(f'{min(960,w.winfo_screenwidth()-80)}x{min(800,w.winfo_screenheight()-100)}')
+    w.transient(parent.winfo_toplevel())
+    oldgrab = parent.grab_current()
+
+    def close():
+        try:
+            if w.winfo_exists():
+                w.destroy()
+            if oldgrab and oldgrab.winfo_exists():
+                oldgrab.grab_set()
+        except tk.TclError:
+            pass
+
+    w.protocol('WM_DELETE_WINDOW', close)
+    frame = ttk.Frame(w, padding=12)
+    frame.pack(fill='both', expand=True)
+    body = tk.Text(frame, wrap='word', padx=12, pady=12, font='TkTextFont')
+    scroll = ttk.Scrollbar(frame, command=body.yview)
+    body.configure(yscrollcommand=scroll.set)
+    scroll.pack(side='right', fill='y')
+    body.pack(side='left', fill='both', expand=True)
+    body.insert('1.0', content)
+    # Insert the actual atlas key underneath the section heading. The text
+    # legend remains available if the graphic cannot be loaded.
+    at = body.search('7. X-Plane map symbol key', '1.0', stopindex='end', exact=True)
+    if at:
+        place = body.index(f'{at} + 2 lines linestart')
+        try:
+            with Image.open(ROOT.parent / 'SeaTraffic-v3.5-Map-Symbols.png') as im:
+                width = min(im.width, max(220, w.winfo_screenwidth()-180))
+                sized = im.resize((width, round(im.height*width/im.width)), Image.Resampling.LANCZOS) if width < im.width else im.copy()
+            body.map_symbols_photo = ImageTk.PhotoImage(sized, master=w)
+            body.image_create(place, image=body.map_symbols_photo, padx=0, pady=5)
+            body.insert(f'{place} + 1 chars', '\n')
+        except (OSError, tk.TclError):
+            # Offline text reference is still complete.
+            pass
+    body.configure(state='disabled')
+    if section:
+        at = body.search(section, '1.0', stopindex='end', exact=True)
+        if at:
+            body.yview(at)
+    ttk.Button(w, text='Close', command=close).pack(pady=8)
+    w.bind('<Escape>', lambda _event: close())
+
+    # Contextual help is often opened from an existing modal catalogue.
+    # Taking the grab only when mapped avoids 'window not viewable'.
+    if oldgrab:
+        try:
+            w.wait_visibility()
+            w.grab_set()
+        except tk.TclError:
+            close()

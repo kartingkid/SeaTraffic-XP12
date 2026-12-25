@@ -6,6 +6,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 import seatraffic_workspace as ws
 import seatraffic_core as core
+import seatraffic_wakes as wakes
 
 NAMES = ['routes.txt', *ws.FIELDS]
 ROUTE_NAMES = tuple(n for n in NAMES if n != 'ships.csv')
@@ -36,7 +37,23 @@ def resources(root, row):
                 tex = safe(root, (obj.parent.relative_to(root)/parts[1]))
                 if not tex.is_file(): raise ValueError('Missing texture: '+str(tex))
                 files.add(tex)
+    files.update(root/rel for rel in wakes.existing_resources(root,row))
     return files
+
+def individual_files(root, model):
+    """Include orphan sidecar textures as well as OBJ references, so incomplete
+    supplied groups are rejected rather than silently replaced by generation."""
+    root=Path(root)
+    files=set()
+    for _, pairs in wakes.groups(model):
+        for rel in {p for pair in pairs for p in pair}:
+            # Source models can be selected outside the workspace, at root level.
+            path=safe(root,rel)
+            if path.exists():
+                if not path.is_file(): raise ValueError('Invalid wake resource: '+str(rel))
+                files.add(path)
+    return files
+
 
 def check_ship(row):
     for k in ws.FIELDS['ships.csv']:
@@ -45,6 +62,8 @@ def check_ship(row):
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,63}',row['ship_id']): raise ValueError('Invalid ship ID')
     if len(row['name'].encode())>=128 or len(row['model'].encode())>=512: raise ValueError('Vessel name or path too long')
     if row['category'] not in core.TYPE_TOKENS: raise ValueError('Invalid category')
+    if '..' in row['model'] or Path(row['model']).is_absolute() or any(c in row['model'] for c in '\\:') or not row['model'].endswith('.obj'):
+        raise ValueError('Invalid runtime vessel model path')
     for k,lo,hi in [('length_m',1,1000),('beam_m',.1,300),('speed_knots',.1,100)]:
         if not lo<=float(row[k])<=hi: raise ValueError('Invalid '+k)
     if float(row['beam_m'])>float(row['length_m']): raise ValueError('Beam exceeds length')
@@ -52,12 +71,23 @@ def check_ship(row):
 
 def import_resources(source):
     source=Path(source).resolve()
-    files=set()
+    files={source/p for p in wakes.shared_resources(source)}
     for row in ws.rows('ships.csv'):
         files.update(resources(source,row))
-    for p in files:
-        dest=safe(ws.ROOT,p.relative_to(source)); dest.parent.mkdir(parents=True,exist_ok=True)
-        if p.resolve()!=dest.resolve(): shutil.copy2(p,dest)
+    if source==ws.ROOT.resolve():
+        return len(files)
+    # The user explicitly confirmed resource replacement. Stage and back up all
+    # affected files, rather than copying half a wake set on a failed import.
+    with tempfile.TemporaryDirectory(dir=ws.ROOT.parent) as tmp:
+        stage=Path(tmp)
+        for src in files:
+            rel=src.relative_to(source)
+            dst=managed(stage,rel);dst.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(src,dst)
+        wakes.shared_resources(stage)
+        for row in ws.rows('ships.csv'): resources(stage,row)
+        after={str(src.relative_to(source)):digest(stage/src.relative_to(source)) for src in files}
+        transaction(ws.ROOT,stage,after,'VesselResources-')
     return len(files)
 
 def plan():
@@ -66,7 +96,7 @@ def plan():
     h,r,w=core.read_routes_file(ws.ROOT/'routes.txt'); core.validate_ids(r)
     tables,errors=core.inspect_config(ws.ROOT,r,h)
     if errors or w: raise ValueError('\n'.join((errors+w)[:15]))
-    files={ws.ROOT/n for n in NAMES} | {ws.ROOT/p for p in resource_paths(ws.ROOT)}
+    files={ws.ROOT/n for n in NAMES} | {ws.ROOT/p for p in resource_paths(ws.ROOT,include_previews=False) | wakes.shared_resources(ws.ROOT)}
     for row in tables['route_settings.csv']: ws.validate('route_settings.csv',row)
     ships=tables['ships.csv']
     if len(ships)>4096: raise ValueError('Too many vessels')
@@ -74,6 +104,8 @@ def plan():
         check_ship(row); files.update(resources(ws.ROOT,row))
     for row in tables['route_assignments.csv']:
         if row.get('enabled') not in ('0','1'): raise ValueError('Invalid assignment enabled flag')
+    blocked=disabled_assignments(ships,tables['route_assignments.csv'])
+    if blocked: raise ValueError('Assigned vessel disabled locally: '+', '.join(blocked)+'; enable in Vessel catalogue or disable the assignment.')
     files.update(ws.ROOT/p for p in smoke_paths(ws.ROOT))
     return sorted(p.relative_to(ws.ROOT) for p in files)
 
@@ -81,8 +113,11 @@ def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 
 RESOURCE_EXT = {'.obj','.png','.dds','.jpg','.jpeg','.bmp','.tga','.webp'}
 
-def resource_paths(root):
-    return {p.relative_to(root) for p in root.iterdir() if p.is_file() and p.suffix.lower() in RESOURCE_EXT} | {p.relative_to(root) for p in (root/'ships').rglob('*') if p.is_file() and p.suffix.lower() in RESOURCE_EXT}
+def resource_paths(root, *, include_previews=True):
+    from seatraffic_catalogue_assets import is_preview_resource
+    # Registered model (and wake) texture references are added by plan()
+    # independently, so a required texture is never lost by this filter.
+    return {p.relative_to(root) for p in root.iterdir() if p.is_file() and p.suffix.lower() in RESOURCE_EXT and (include_previews or not is_preview_resource(p))} | {p.relative_to(root) for p in (root/'ships').rglob('*') if p.is_file() and p.suffix.lower() in RESOURCE_EXT and (include_previews or not is_preview_resource(p))}
 
 SMOKE_ASSETS = {Path('smoke')/(profile+'_'+str(level)+ext) for profile in ('marine_diesel','light_diesel','heavy_diesel','steam') for level in (10,50,100) for ext in ('.obj','.pss')} | {Path('smoke/marine_smoke.png')}
 
@@ -175,7 +210,7 @@ def region_prefix(root):
 
 def deploy(target, files):
     target=target_check(target)
-    files=sorted(set(map(Path,files)) | smoke_paths(ws.ROOT))
+    files=sorted(set(map(Path,files)) | smoke_paths(ws.ROOT) | wakes.shared_resources(ws.ROOT))
     if Path('vessel_smoke.csv') in files:
         for p in SMOKE_ASSETS:
             installed=managed(target,p)
@@ -188,6 +223,7 @@ def deploy(target, files):
         with tempfile.TemporaryDirectory(prefix='StudioLighting-') as tmp:
             stage=Path(tmp)
             after=lighting.stage_deployment(stage, files)
+            wakes.shared_resources(stage)
             return transaction(target,stage,after,region_prefix(ws.ROOT), operation="workspace")
     return transaction(target,ws.ROOT,after,region_prefix(ws.ROOT), operation="workspace")
 
@@ -200,7 +236,7 @@ def vessel_plan(target):
             raise ValueError('Missing vessel catalogue columns')
         ships = list(reader)
     ids = set()
-    files = {Path('ships.csv')}
+    files = {Path('ships.csv')} | wakes.shared_resources(ws.ROOT)
     if len(ships) > 4096: raise ValueError('Too many vessels')
     for row in ships:
         check_ship(row)
@@ -223,8 +259,12 @@ def vessel_plan(target):
         newships = {r['ship_id']:r for r in ships}
         for row in tables.get('route_assignments.csv',[]):
             sid = row['ship_id']
-            if sid not in oldships or any(oldships[sid].get(k)!=newships[sid].get(k) for k in ('model','category')):
-                raise ValueError('Assigned vessel identity changed: '+sid)
+            if sid not in oldships:raise ValueError('Assigned vessel identity changed: '+sid)
+            a,b=oldships[sid],newships[sid]
+            if any(a.get(k)!=b.get(k) for k in ('model','category')):
+                from seatraffic_catalogue_assets import verified_relocation
+                if not verified_relocation(target,a,ws.ROOT,b):
+                    raise ValueError('Assigned vessel identity changed: '+sid)
             if row.get('enabled')=='1' and newships[sid]['enabled']!='1':
                 raise ValueError('Assigned vessel disabled: '+sid)
     return sorted(files | smoke_paths(ws.ROOT))
@@ -239,6 +279,7 @@ def deploy_vessels(target):
     with tempfile.TemporaryDirectory(prefix='StudioVessels-') as tmp:
         stage = Path(tmp)
         after = lighting.stage_deployment(stage, files)
+        wakes.shared_resources(stage)
         if any(k not in ('ships.csv','vessel_smoke.csv') and Path(k) not in SMOKE_ASSETS and Path(k).suffix.lower() not in RESOURCE_EXT for k in after):
             raise ValueError('Unexpected vessel deployment file')
         return transaction(target, stage, after, 'Vessels-'+region_prefix(target), operation='vessels')
@@ -277,6 +318,9 @@ def validate_route_stage(stage, target):
 
 
 def stage_routes(stage, target):
+    blocked,needed=route_dependencies(target)
+    if blocked: raise ValueError('Assigned vessel disabled locally: '+', '.join(blocked)+'; enable in Vessel catalogue.')
+    if needed: raise ValueError('Deploy vessels first:\n'+'\n'.join(needed))
     for name in ROUTE_NAMES:
         if not managed(target,name).is_file(): raise ValueError('Installed route configuration incomplete; use full deployment first: '+name)
     for name in ROUTE_NAMES: shutil.copy2(managed(ws.ROOT,name),stage/name)
@@ -388,118 +432,404 @@ def atomic_copy(src,dst):
     try: shutil.copy2(src,tmp); os.replace(tmp,dst)
     finally: Path(tmp).unlink(missing_ok=True)
 
+def catalogue_index(rows):
+    result = {}
+    for row in rows:
+        check_ship(row)
+        sid = row['ship_id']
+        if sid in result: raise ValueError('Duplicate vessel ID: '+sid)
+        result[sid] = row
+    return result
+
+
+def disabled_assignments(ships, assignments):
+    index = catalogue_index(ships)
+    blocked = []
+    for row in assignments:
+        sid = row['ship_id']
+        if row['enabled'] not in ('0','1'): raise ValueError('Invalid assignment enabled flag')
+        if sid not in index: raise ValueError('Assigned vessel not registered: '+sid)
+        if row['enabled']=='1' and index[sid]['enabled']!='1':
+            blocked.append(sid)
+    return sorted(set(blocked))
+
+
+def vessel_labels(ships, ids):
+    return '\n'.join(f"{s['ship_id']} — {s['name']}" for s in ships if s['ship_id'] in ids)
+
+
+def enabling_rows(ships, ids):
+    index = catalogue_index(ships)
+    ids = set(ids)
+    if not ids <= index.keys(): raise ValueError('Vessel catalogue changed; reopen the editor.')
+    wakes.shared_resources(ws.ROOT)
+    for sid in ids: resources(ws.ROOT,index[sid])
+    return [dict(s,enabled='1') if s['ship_id'] in ids else dict(s) for s in ships]
+
+
+def commit_setup(changes):
+    """Commit related catalogue and assignment edits together, with rollback."""
+    for name,(before,after) in changes.items():
+        if ws.rows(name)!=before: raise ValueError('Local configuration changed; reopen the editor: '+name)
+    changes = {name:(before,after) for name,(before,after) in changes.items() if before!=after}
+    if not changes: return None
+    with tempfile.TemporaryDirectory(dir=ws.ROOT.parent) as tmp:
+        stage = Path(tmp)
+        for name,(_,rows) in changes.items():
+            fields=list(ws.FIELDS[name])
+            for row in rows:
+                fields.extend(k for k in row if k not in fields)
+            with (stage/name).open('w',encoding='utf-8',newline='') as f:
+                writer=csv.DictWriter(f,fieldnames=fields);writer.writeheader();writer.writerows(rows)
+        for name,(before,_) in changes.items():
+            if ws.rows(name)!=before: raise ValueError('Local configuration changed; reopen the editor: '+name)
+        return transaction(ws.ROOT,stage,{name:digest(stage/name) for name in changes},'VesselSetup-')
+
+
+def enable_registered_vessels(ids, expected=None):
+    ships=ws.rows('ships.csv')
+    if expected is not None and ships!=expected: raise ValueError('Catalogue changed; reopen the editor.')
+    return commit_setup({'ships.csv':(ships,enabling_rows(ships,ids))})
+
+
+def save_assignment_setup(ships, data, db, route_id, states, pending):
+    key=lambda r:r['database_id']==db and r['route_id']==route_id
+    old={r['ship_id']:r for r in data if key(r)}
+    proposed=[r for r in data if not key(r)]+[
+        dict(old.get(sid,{}),database_id=db,route_id=route_id,ship_id=sid,enabled=value)
+        for sid,value in states.items()]
+    active={sid for sid,v in states.items() if v=='1'}
+    new=enabling_rows(ships,set(pending)&active) if set(pending)&active else ships
+    blocked=disabled_assignments(new,[r for r in proposed if key(r)])
+    if blocked: raise ValueError('Enable these catalogue vessels or disable their route assignments:\n'+vessel_labels(new,blocked))
+    index=catalogue_index(new)
+    for sid in active: resources(ws.ROOT,index[sid])
+    return commit_setup({'ships.csv':(ships,new),'route_assignments.csv':(data,proposed)})
+
+
+def prompt_local_activation(parent):
+    ships=ws.rows('ships.csv')
+    blocked=disabled_assignments(ships,ws.rows('route_assignments.csv'))
+    if not blocked: return True
+    if not messagebox.askyesno('Enable assigned vessels?',
+        'These active route assignments refer to disabled catalogue vessels:\n\n'+vessel_labels(ships,blocked)+
+        '\n\nEnable them in the local catalogue now? Their wakes and resources will be checked. No cancels deployment; you may edit the assignments instead.',
+        parent=parent,default='no'): return False
+    enable_registered_vessels(blocked,ships)
+    return True
+
+
+def route_dependencies(target):
+    target=target_check(target)
+    ships=ws.rows('ships.csv')
+    index=catalogue_index(ships)
+    assignments=ws.rows('route_assignments.csv')
+    blocked=disabled_assignments(ships,assignments)
+    with managed(target,'ships.csv').open(encoding='utf-8-sig',newline='') as f:
+        installed=catalogue_index(list(csv.DictReader(f)))
+    needed={}
+    for a in assignments:
+        sid=a['ship_id']; local=index[sid]; remote=installed.get(sid)
+        if remote is None: reason='not installed'
+        elif any(local[k]!=remote[k] for k in ('category','model')): reason='model or category differs'
+        elif a['enabled']=='1' and remote['enabled']!='1': reason='disabled in X-Plane catalogue'
+        elif a['enabled']=='1' and any(local[k]!=remote[k] for k in ws.FIELDS['ships.csv']): reason='catalogue details differ'
+        else: continue
+        needed[sid]=f"{sid} — {local['name']}: {reason}"
+    return blocked, list(needed.values())
+
+
+def prompt_route_dependencies(parent,target):
+    if not prompt_local_activation(parent): return False
+    blocked,needed=route_dependencies(target)
+    if blocked: raise ValueError('Assigned catalogue vessels are disabled: '+', '.join(blocked))
+    if not needed: return True
+    # Validate the proposed catalogue against installed routes before offering deployment.
+    files=vessel_plan(target)
+    if not messagebox.askyesno('Deploy vessel catalogue first?',
+        'The saved routes need catalogue changes that are not yet installed:\n\n'+'\n'.join(needed[:20])+
+        ('\n… and more' if len(needed)>20 else '')+
+        f'\n\nDeploy the local vessel catalogue and {len(files)} source files now? This preserves installed routes and backs up affected files. Close X-Plane first. No cancels route deployment.',
+        parent=parent,default='no'): return False
+    backup=deploy_vessels(target)
+    messagebox.showinfo('Vessel deployment verified',
+        'Vessel catalogue deployed. Route deployment still requires your separate confirmation.\nBackup: '+str(backup),parent=parent)
+    blocked,needed=route_dependencies(target)
+    if blocked or needed: raise ValueError('Catalogue still differs after deployment; retry.')
+    return True
+
+
 def assignments(app,route,db):
-    d=tk.Toplevel(app); d.title('Vessel assignments — '+route.name+' / '+route.route_id); d.transient(app); d.grab_set()
-    ttk.Label(d,text='No enabled assignments: automatic selection. Multiple assignments are candidates, not a timetable.',wraplength=650).pack(padx=12,pady=8)
+    from seatraffic_vessel_picker import wait_modal
+    d=tk.Toplevel(app); d.title('Vessel assignments — '+route.name+' / '+route.route_id); d.transient(app)
+    ttk.Label(d,text='Select a vessel and Assign / enable. The catalogue vessel must also be enabled. Save applies changes locally; deploy routes to X-Plane afterwards. Multiple assignments are candidates, not a timetable.',wraplength=690).pack(padx=12,pady=8)
     ships=ws.rows('ships.csv'); data=ws.rows('route_assignments.csv'); key=lambda r:r['database_id']==db and r['route_id']==route.route_id
     old={r['ship_id']:r['enabled'] for r in data if key(r)}
-    tree=ttk.Treeview(d,columns=('name','category','state'),show='tree headings',height=16)
-    tree.heading('#0',text='Ship ID'); tree.column('#0',width=100)
-    for k in ('name','category','state'): tree.heading(k,text=k.title())
+    index=catalogue_index(ships); pending=set()
+    tree=ttk.Treeview(d,columns=('name','category','catalogue','assignment'),show='tree headings',height=16)
+    tree.heading('#0',text='Ship ID'); tree.column('#0',width=85)
+    for k,w in (('name',170),('category',100),('catalogue',120),('assignment',130)):
+        tree.heading(k,text=k.title());tree.column(k,width=w)
     tree.pack(fill='both',expand=True,padx=10)
     def refresh():
+        selected=tree.selection()
         tree.delete(*tree.get_children())
-        for s in ships: tree.insert('', 'end',iid=s['ship_id'],text=s['ship_id'],values=(s['name'],s['category'],('Enabled' if old[s['ship_id']]=='1' else 'Disabled') if s['ship_id'] in old else 'Not assigned'))
+        for s in ships:
+            sid=s['ship_id']
+            enabled=s['enabled']=='1' or sid in pending
+            state='Not assigned' if sid not in old else 'Disabled' if old[sid]=='0' else 'Enabled' if enabled else 'Blocked — vessel disabled'
+            tree.insert('', 'end',iid=sid,text=sid,values=(s['name'],s['category'],'Enable on save' if sid in pending else 'Enabled' if enabled else 'Disabled',state))
+        if selected:tree.selection_set(selected)
     def change(value):
-        for sid in tree.selection():
+        selected=set(tree.selection())
+        needs={sid for sid in selected if index[sid]['enabled']!='1' and sid not in pending} if value=='1' else set()
+        if needs:
+            if not messagebox.askyesno('Enable catalogue vessels?',
+                'These vessels are registered but disabled:\n\n'+vessel_labels(ships,needs)+
+                '\n\nEnable them locally when you save these assignments? No leaves the selection unchanged.',parent=d,default='no'):return
+            pending.update(needs)
+        for sid in selected:
             if value is None: old.pop(sid,None)
             else: old[sid]=value
+            if value!='1':pending.discard(sid)
         refresh()
     def save():
-        try: ws.write('route_assignments.csv',[r for r in data if not key(r)]+[dict(database_id=db,route_id=route.route_id,ship_id=s,enabled=v) for s,v in old.items()]); d.destroy()
+        try:
+            blocked={sid for sid,v in old.items() if v=='1' and (sid not in index or index[sid]['enabled']!='1') and sid not in pending}
+            if blocked:
+                if not blocked <= index.keys():raise ValueError('Remove assignments for missing catalogue IDs: '+', '.join(sorted(blocked-index.keys())))
+                if not messagebox.askyesno('Enable assigned vessels?',
+                    'Existing active assignments need these catalogue vessels enabled:\n\n'+vessel_labels(ships,blocked)+
+                    '\n\nEnable them on save? No returns to the editor.',parent=d,default='no'):return
+                pending.update(blocked)
+            save_assignment_setup(ships,data,db,route.route_id,old,pending)
+            d.destroy()
         except Exception as e: messagebox.showerror('Assignments',str(e),parent=d)
     bar=ttk.Frame(d); bar.pack(pady=10)
     for label,cmd in [('Assign / enable',lambda:change('1')),('Disable',lambda:change('0')),('Remove',lambda:change(None)),('Save locally',save),('Cancel',d.destroy)]: ttk.Button(bar,text=label,command=cmd).pack(side='left')
     ttk.Button(bar,text='Help',command=lambda: __import__('seatraffic_help').open_help(d,32)).pack(side='left')
-    refresh(); app.wait_window(d)
+    refresh(); wait_modal(app,d,tree)
+
+
+def save_catalogue_row(original_data, original_id, updates):
+    """Edit a registered ID without deriving its identity from the filtered UI."""
+    existing=next((r for r in original_data if r['ship_id']==original_id),None)
+    if existing is None:raise ValueError('Select a registered vessel')
+    row={**existing,**updates}
+    if row['ship_id']!=original_id:raise ValueError('Existing ship ID cannot be changed')
+    if row['category'] not in core.TYPE_BY_TOKEN:raise ValueError('Select a supported vessel category')
+    if row['speed_knots'].lower()=='auto':
+        row['speed_knots']=f"{core.TYPE_BY_TOKEN[row['category']].speed*core.MS_TO_KNOTS:.2f}"
+    if not row['length_m'] or not row['beam_m']:
+        model_path=managed(ws.ROOT,row['model'])
+        mesh=core.load_obj8(str(model_path))
+        if mesh is None or not mesh.faces:raise ValueError('Invalid vessel geometry')
+        beam,_,length=mesh.dims
+        if not row['length_m']:row['length_m']=f'{length:.3f}'
+        if not row['beam_m']:row['beam_m']=f'{beam:.3f}'
+    check_ship(row); resources(ws.ROOT,row); wakes.shared_resources(ws.ROOT)
+    others=[r for r in original_data if r['ship_id']!=original_id]
+    if any(r['name'].casefold()==row['name'].casefold() for r in others):raise ValueError('Duplicate vessel name')
+    import seatraffic_catalogue_assets as assets
+    if row['model']!=existing['model']:
+        idx=assets.catalogue_index(others,ws.ROOT)
+        key=assets.signatures(managed(ws.ROOT,row['model']))
+        if key[0] in idx.assets or managed(ws.ROOT,row['model']).resolve() in idx.paths:
+            raise ValueError('Model already registered')
+    if ws.rows('ships.csv')!=original_data:raise ValueError('Catalogue changed; reopen editor')
+    if row==existing:return None
+    if existing['enabled']=='1' and row['enabled']=='0' and any(a['ship_id']==original_id and a['enabled']=='1' for a in ws.rows('route_assignments.csv')):
+        raise ValueError('Disable or remove active route assignments before disabling this catalogue vessel.')
+    from seatraffic_asset_migration import migrate
+    new=[row if r['ship_id']==original_id else r for r in original_data]
+    return migrate(apply=True,rows=new,original=original_data,only_ids={original_id})['backup']
+
 
 def catalogue(app, model=None, category=None):
-    d=tk.Toplevel(app); d.title('Vessel catalogue'); d.transient(app); d.grab_set()
+    from seatraffic_vessel_picker import (vessel_files, choose_models, catalogue_rows,
+                                            LABELS, TOKENS, ALL, wait_modal)
+    from seatraffic_model_import import open_import
+    # The ship builder uses the same validated import transaction as menu/New.
+    if model is not None:
+        return open_import(app,initial_category=category,paths=[model])
+    d=tk.Toplevel(app);d.title('Vessel catalogue');d.transient(app)
+    d.minsize(700,460)
+    d.columnconfigure(0,weight=1)
     original_data=ws.rows('ships.csv')
-    data=sorted(original_data,key=lambda r:(r['ship_id'].casefold(),r['name'].casefold()))
-    fields=ws.FIELDS['ships.csv']; variables={k:tk.StringVar() for k in fields}
-    from seatraffic_vessel_picker import vessel_files
-    models={p.resolve() for p in vessel_files(ws.ROOT/'ships')} if (ws.ROOT/'ships').is_dir() else set()
-    registered={(ws.ROOT/r['model']).resolve() for r in data}
-    missing=sum(not (ws.ROOT/r['model']).is_file() for r in data)
-    summary=f"{len(data)} registered vessels | {len(models-registered)} unregistered models"
-    if missing: summary+=f" | {missing} registered model(s) missing"
-    ttk.Label(d,text=summary).grid(row=0,columnspan=2,padx=10,pady=(8,0))
-    combo=ttk.Combobox(d,state='readonly',values=[r['ship_id']+' — '+r['name'] for r in data],width=55,
-                       height=max(1,min(20,len(data))))
-    combo.grid(row=1,columnspan=2,padx=10,pady=8)
-    def load(event=None):
+    visible=[];selected=None
+    current_filter=ALL
+    fields=ws.FIELDS['ships.csv']
+    variables={k:tk.StringVar() for k in fields}
+    snapshot={}
+    widgets={}
+    summary=tk.StringVar()
+    wake_summary=tk.StringVar(value='Select a vessel to inspect its wake assets.')
+    filter_var=tk.StringVar(value=ALL)
+    selection_var=tk.StringVar()
+    header=ttk.Frame(d,padding=(12,10,12,4));header.grid(row=0,column=0,sticky='ew')
+    header.columnconfigure(1,weight=1)
+    ttk.Label(header,text='Category filter:').grid(row=0,column=0,sticky='w',padx=(0,10))
+    category_filter=ttk.Combobox(header,textvariable=filter_var,values=[ALL,*LABELS.values()],
+                                state='readonly',width=30)
+    category_filter.grid(row=0,column=1,sticky='ew',pady=3)
+    ttk.Label(header,textvariable=summary,wraplength=680).grid(row=1,columnspan=2,sticky='w',pady=(4,4))
+    ttk.Label(header,text='Registered vessel:').grid(row=2,column=0,sticky='w',padx=(0,10))
+    combo=ttk.Combobox(header,textvariable=selection_var,state='readonly',width=52)
+    combo.grid(row=2,column=1,sticky='ew',pady=3)
+    details=ttk.LabelFrame(d,text='Vessel details',padding=(10,6));details.grid(row=1,column=0,sticky='nsew',padx=12,pady=4)
+    details.columnconfigure(1,weight=1)
+    labels={'ship_id':'Vessel ID','name':'Vessel name','category':'Vessel category',
+            'model':'Model file','length_m':'Length (m)','beam_m':'Beam (m)',
+            'speed_knots':'Speed (knots)','wake_size':'Wake size','wake_enabled':'Show wake',
+            'enabled':'Enabled in SeaTraffic'}
+    readonly={'ship_id','model'}
+    checkfields={'wake_enabled','enabled'}
+    combofields={'category','wake_size'}
+    for i,k in enumerate(fields):
+        ttk.Label(details,text=labels.get(k,k.replace('_',' '))).grid(row=i,column=0,sticky='w',padx=(0,15),pady=2)
+        if k in combofields:
+            choices=list(LABELS.values()) if k=='category' else ['auto','small','medium','large']
+            widget=ttk.Combobox(details,textvariable=variables[k],values=choices,state='readonly',width=45)
+        elif k in checkfields:
+            widget=ttk.Checkbutton(details,variable=variables[k],onvalue='1',offvalue='0')
+        else:
+            widget=ttk.Entry(details,textvariable=variables[k],state='readonly' if k in readonly else 'normal',width=53)
+        widget.grid(row=i,column=1,sticky='w' if k in checkfields else 'ew',pady=2)
+        widgets[k]=widget
+    ttk.Label(details,text='Enter Auto for the category default speed.',foreground='gray').grid(row=len(fields),column=1,sticky='w',pady=(2,0))
+    wakebox=ttk.LabelFrame(d,text='Wake assets',padding=8);wakebox.grid(row=2,column=0,sticky='ew',padx=12,pady=4)
+    ttk.Label(wakebox,textvariable=wake_summary,wraplength=665,justify='left').pack(anchor='w')
+    bar=ttk.Frame(d,padding=(12,4,12,10));bar.grid(row=3,column=0,sticky='ew')
+    # Buttons are split into two rows so the catalogue fits a normal desktop.
+    left=ttk.Frame(bar);left.pack(fill='x',pady=3)
+    right=ttk.Frame(bar);right.pack(fill='x',pady=3)
+    import_button=ttk.Button(left,text='Import new vessel…',command=lambda:new())
+    import_button.pack(side='left')
+    browse_button=ttk.Button(left,text='Browse local replacement…',command=lambda:browse())
+    browse_button.pack(side='left',padx=6)
+    check_button=ttk.Button(left,text='Check wakes',command=lambda:check_wakes());check_button.pack(side='left')
+    save_button=ttk.Button(right,text='Save changes locally',command=lambda:save());save_button.pack(side='left')
+    ttk.Button(right,text='Close',command=lambda:close()).pack(side='right')
+    ttk.Button(right,text='Help',command=lambda:__import__('seatraffic_help').open_help(d,27)).pack(side='right',padx=6)
+
+    def read_form():
+        return {k:(TOKENS.get(v.get(),'') if k=='category' else v.get().strip()) for k,v in variables.items()}
+
+    def dirty():
+        return selected is not None and read_form()!=snapshot
+
+    def may_discard():
+        return not dirty() or messagebox.askyesno('Unsaved vessel changes',
+                    'Discard the unsaved changes to this vessel?',parent=d)
+
+    def set_enabled(active):
+        for k,widget in widgets.items():
+            widget.configure(state=('readonly' if k in readonly or k in combofields else 'normal') if active else 'disabled')
+        for button in (browse_button,check_button,save_button):
+            button.configure(state='normal' if active else 'disabled')
+
+    def load(row):
+        nonlocal selected,snapshot
+        selected=row
+        for k in fields:
+            value=row.get(k,'') if row else ''
+            variables[k].set(LABELS.get(value,value) if k=='category' else value)
+        snapshot=read_form()
+        set_enabled(row is not None)
+        wake_summary.set('Select Check wakes to verify this vessel.' if row else
+                        'No registered vessels in this category. Use Import new vessel to add one.')
+
+    def refresh(select_id=None):
+        nonlocal visible,current_filter
+        current_filter=filter_var.get()
+        visible=catalogue_rows(original_data,TOKENS.get(current_filter))
+        combo.configure(values=[r['name']+' — '+r['ship_id'] for r in visible],
+                        state='readonly' if visible else 'disabled',height=max(1,min(20,len(visible))))
+        available={p.resolve() for p in vessel_files(ws.ROOT/'ships')} if (ws.ROOT/'ships').is_dir() else set()
+        registered={(ws.ROOT/r['model']).resolve() for r in original_data}
+        missing=sum(not (ws.ROOT/r['model']).is_file() for r in original_data)
+        text=f'{len(visible)} of {len(original_data)} registered vessels | {len(available-registered)} unregistered models (all categories)'
+        if missing:text+=f' | {missing} registered model(s) missing'
+        summary.set(text)
+        if visible:
+            idx=next((i for i,r in enumerate(visible) if r['ship_id']==select_id),0)
+            combo.current(idx);load(visible[idx])
+        else:
+            selection_var.set('');load(None)
+
+    def filter_changed(_=None):
+        if not may_discard():
+            filter_var.set(current_filter);return
+        refresh()
+
+    def vessel_changed(_=None):
         i=combo.current()
-        if i>=0:
-            for k in fields: variables[k].set(data[i].get(k,''))
-    combo.bind('<<ComboboxSelected>>',load)
-    for i,k in enumerate(fields,2):
-        ttk.Label(d,text=k.replace('_',' ')).grid(row=i,column=0,sticky='w',padx=10)
-        choices={'category':['Auto',*core.TYPE_TOKENS],'wake_size':['auto','small','medium','large'],'enabled':['0','1'],'wake_enabled':['0','1']}.get(k)
-        widget=ttk.Combobox(d,textvariable=variables[k],values=choices,state='readonly',width=48) if choices else ttk.Entry(d,textvariable=variables[k],width=50)
-        widget.grid(row=i,column=1,padx=10,pady=3)
+        if i<0:return
+        if not may_discard():
+            if selected is not None:
+                combo.current(next(j for j,r in enumerate(visible) if r['ship_id']==selected['ship_id']))
+            return
+        load(visible[i])
+
     def new():
-        used={r['ship_id'] for r in data}; n=1
-        while 'ST%04d'%n in used: n+=1
-        for k in fields: variables[k].set({'ship_id':'ST%04d'%n,'category':category or 'Auto','speed_knots':'Auto','wake_size':'auto','wake_enabled':'1','enabled':'0'}.get(k,''))
-        if model and ws.inside(model): variables['model'].set(str(Path(model).resolve().relative_to(ws.ROOT.resolve()))); variables['name'].set(Path(model).stem)
-        combo.set('New vessel')
+        nonlocal original_data
+        if not may_discard():return
+        if selected is not None:load(selected)
+        added=open_import(app,initial_category=TOKENS.get(current_filter),parent=d)
+        if added:
+            original_data=ws.rows('ships.csv')
+            filter_var.set(LABELS[added[0]['category']]);refresh(added[0]['ship_id'])
+
     def browse():
-        from seatraffic_vessel_picker import choose_models
-        selected=choose_models(d, initialdir=ws.ROOT / 'ships', multiple=False)
-        p=selected[0] if selected else None
-        if p:
-            if not ws.inside(p): messagebox.showerror('Catalogue','Copy model and textures into workspace first.',parent=d); return
-            variables['model'].set(str(Path(p).resolve().relative_to(ws.ROOT.resolve())))
-            if combo.current()<0:
-                if not variables['name'].get():variables['name'].set(Path(p).stem)
-                if variables['category'].get()=='Auto' and core.guess_model_type(p):
-                    # Keep 'Auto' selected; concrete type is resolved at save.
-                    pass
-    def save():
+        token=TOKENS.get(variables['category'].get())
+        if not token:
+            messagebox.showerror('Vessel catalogue','Select a vessel category first.',parent=d);return
+        from seatraffic_catalogue_assets import category_directory
+        selected_paths=choose_models(d,initialdir=ws.ROOT/'ships'/category_directory(token),multiple=False,
+                    initial_category=token,require_category=True,fixed_category=True,
+                    exclude_registered=True,workspace_only=True)
+        if not selected_paths:return
         try:
-            row={k:v.get().strip() for k,v in variables.items()}
-            model_path=managed(ws.ROOT,row['model'])
-            if row['category']=='Auto':
-                row['category']=core.guess_model_type(model_path)
-                if row['category'] is None:raise ValueError('Auto cannot identify category; select one explicitly')
-            if row['speed_knots'].lower()=='auto':
-                row['speed_knots']=f"{core.TYPE_BY_TOKEN[row['category']].speed*core.MS_TO_KNOTS:.2f}"
-            if not row['length_m'] or not row['beam_m']:
-                beam,_,length=core.load_obj8(str(model_path)).dims
-                if not row['length_m']:row['length_m']=f'{length:.3f}'
-                if not row['beam_m']:row['beam_m']=f'{beam:.3f}'
-            check_ship(row); resources(ws.ROOT,row)
-            i=combo.current()
-            if i>=0 and row['ship_id']!=data[i]['ship_id']: raise ValueError('Existing ship ID cannot be changed')
-            if i<0 and any(r['ship_id']==row['ship_id'] for r in data): raise ValueError('Duplicate ship ID')
-            if ws.rows('ships.csv')!=original_data:raise ValueError('Catalogue changed; reopen editor')
-            import seatraffic_smoke as smoke
-            import seatraffic_fleet as fleet
-            old_smoke=smoke.load(ws.ROOT/'vessel_smoke.csv')
-            if i>=0 and data[i]['model']!=row['model'] and any(r['vessel_id']==row['ship_id'] for r in old_smoke):
-                raise ValueError('Existing smoke geometry must be reviewed before changing model')
-            new=[r for r in original_data if r['ship_id']!=row['ship_id']]+[row]
-            if i<0:
-                with tempfile.TemporaryDirectory(dir=ws.ROOT.parent) as tmp:
-                    stage=Path(tmp)
-                    keys=list(dict.fromkeys(fields+[k for r in data for k in r]))
-                    with (stage/'ships.csv').open('w',newline='',encoding='utf-8') as stream:
-                        writer=csv.DictWriter(stream,fieldnames=keys);writer.writeheader();writer.writerows(new)
-                    auto,_=fleet.missing_defaults([row],ws.ROOT,old_smoke,smoke.read_templates(ws.ROOT/'smoke_geometry_defaults.json'))
-                    planned=['ships.csv']
-                    if auto:
-                        if any(not (ws.ROOT/p).is_file() for p in SMOKE_ASSETS):raise ValueError('Incomplete smoke resources')
-                        smoke.save(stage/'vessel_smoke.csv',old_smoke+auto);planned.append('vessel_smoke.csv')
-                    transaction(ws.ROOT,stage,{r:digest(stage/r) for r in planned},'Catalogue-')
-            else:
-                new=[{**data[i],**r} if r['ship_id']==row['ship_id'] else r for r in new]
-                ws.write('ships.csv',new)
-            d.destroy()
-        except Exception as e: messagebox.showerror('Catalogue',str(e),parent=d)
-    bar=ttk.Frame(d); bar.grid(columnspan=2,pady=10)
-    for label,cmd in [('New',new),('Browse model',browse),('Save locally',save),('Cancel',d.destroy)]: ttk.Button(bar,text=label,command=cmd).pack(side='left')
-    ttk.Button(bar,text='Help',command=lambda: __import__('seatraffic_help').open_help(d,27)).pack(side='left')
-    if model or not data: new()
-    else: combo.current(0); load()
-    app.wait_window(d)
+            path=Path(selected_paths[0]).resolve()
+            if not ws.inside(path):raise ValueError('Choose a model in the Studio workspace')
+            mesh=core.load_obj8(str(path))
+            if mesh is None or not mesh.faces:raise ValueError('Invalid vessel geometry')
+            beam,_,length=mesh.dims
+            variables['model'].set(str(path.relative_to(ws.ROOT.resolve())))
+            variables['length_m'].set(f'{length:.3f}');variables['beam_m'].set(f'{beam:.3f}')
+            wake_summary.set('Replacement selected. Save changes to validate and generate its wake assets.')
+        except Exception as exc:messagebox.showerror('Replacement model',str(exc),parent=d)
+
+    def check_wakes():
+        try:
+            row=read_form()
+            wakes.shared_resources(ws.ROOT)
+            size=wakes.size_for(row['length_m'],row['wake_size'])
+            status=wakes.individual_status(ws.ROOT,row)
+            wake_summary.set('Shared wakes: Ready | Effective catalogue size: '+size+'\n'+
+                             ' | '.join(k.title()+': '+v for k,v in status.items()))
+        except Exception as exc:
+            wake_summary.set('Wake validation failed — see details.')
+            messagebox.showerror('Wake validation',str(exc),parent=d)
+
+    def save():
+        nonlocal original_data
+        if selected is None:return
+        try:
+            row=read_form()
+            backup=save_catalogue_row(original_data,selected['ship_id'],row)
+            original_data=ws.rows('ships.csv')
+            if current_filter!=ALL:filter_var.set(LABELS[row['category']])
+            refresh(row['ship_id'])
+            app.vessel_tab.sync_route()
+            wake_summary.set('Changes saved locally.' if backup else 'No changes to save.')
+        except Exception as exc:messagebox.showerror('Vessel catalogue',str(exc),parent=d)
+
+    def close():
+        if may_discard():d.destroy()
+    category_filter.bind('<<ComboboxSelected>>',filter_changed)
+    combo.bind('<<ComboboxSelected>>',vessel_changed)
+    d.protocol('WM_DELETE_WINDOW',close)
+    d.bind('<Escape>',lambda _:close())
+    refresh()
+    wait_modal(app,d,combo)

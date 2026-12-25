@@ -1,549 +1,138 @@
 #!/usr/bin/env python3
-
-"""
-SeaTraffic individual vessel icon generator.
-
-Renders X-Plane OBJ8 vessel models and their textures
-into transparent PNG map icons.
-
-Dependencies:
-    numpy
-    Pillow
-"""
-
-import argparse
-import csv
+"""Build SeaTraffic's original, standard 14-cell vessel icon atlas."""
 from pathlib import Path
-
-import numpy as np
-from PIL import Image
-
-
-WIDTH = 320
-HEIGHT = 240
-SUPERSAMPLE = 3
-
-AZIMUTH = 55.0
-ELEVATION = 23.0
-PADDING = 16
-
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-RESOURCE_ROOT = PROJECT_ROOT / "SeaTraffic"
-
-
-def normalise(vector):
-    vector = np.asarray(vector, dtype=np.float64)
-    length = np.linalg.norm(vector)
-
-    if length < 1e-12:
-        raise ValueError("Cannot normalise zero-length vector")
-
-    return vector / length
-
-
-def load_obj(path):
-    vertices = []
-    indices = []
-    batches = []
-    texture_name = None
-    point_counts = None
-
-    supported = {
-        "I", "A", "800", "OBJ",
-        "TEXTURE", "POINT_COUNTS",
-        "VT", "IDX", "IDX10", "TRIS",
-        "ATTR_shiny_rat"
-    }
-
-    for line_number, line in enumerate(
-        path.read_text(encoding="utf-8-sig").splitlines(),
-        start=1
-    ):
-        line = line.split("#", 1)[0].strip()
-
-        if not line:
-            continue
-
-        fields = line.split()
-        command = fields[0]
-
-        if command not in supported:
-            raise ValueError(
-                f"{path.name}:{line_number}: "
-                f"Unsupported OBJ command {command}"
-            )
-
-        if command == "TEXTURE":
-            texture_name = line.split(None, 1)[1]
-
-        elif command == "POINT_COUNTS":
-            point_counts = tuple(map(int, fields[1:]))
-
-        elif command == "VT":
-            values = list(map(float, fields[1:]))
-
-            if len(values) != 8:
-                raise ValueError("Invalid VT record")
-
-            vertices.append(values)
-
-        elif command in ("IDX", "IDX10"):
-            values = list(map(int, fields[1:]))
-
-            expected = 1 if command == "IDX" else 10
-
-            if len(values) != expected:
-                raise ValueError("Invalid index record")
-
-            indices.extend(values)
-
-        elif command == "TRIS":
-            start, count = map(int, fields[1:3])
-            batches.append((start, count))
-
-    if not vertices or not indices or not batches:
-        raise ValueError(f"No renderable geometry: {path}")
-
-    if not texture_name:
-        raise ValueError(f"No texture declared: {path}")
-
-    vertices = np.asarray(vertices, dtype=np.float64)
-    indices = np.asarray(indices, dtype=np.int64)
-
-    if not np.all(np.isfinite(vertices)):
-        raise ValueError("Non-finite vertex data")
-
-    if indices.min() < 0 or indices.max() >= len(vertices):
-        raise ValueError("Vertex index outside geometry")
-
-    if point_counts is not None:
-        if len(point_counts) != 4:
-            raise ValueError("Invalid POINT_COUNTS")
-
-        if point_counts[0] != len(vertices):
-            raise ValueError("Vertex count mismatch")
-
-        if point_counts[3] != len(indices):
-            raise ValueError("Index count mismatch")
-
-    triangles = []
-
-    for start, count in batches:
-        if (
-            start < 0
-            or count <= 0
-            or count % 3
-            or start + count > len(indices)
-        ):
-            raise ValueError("Invalid TRIS range")
-
-        triangles.append(
-            indices[start:start + count].reshape(-1, 3)
-        )
-
-    triangles = np.concatenate(triangles, axis=0)
-
-    texture_path = path.parent / texture_name
-
-    with Image.open(texture_path) as image:
-        texture = np.asarray(
-            image.convert("RGBA"),
-            dtype=np.float32
-        ) / 255.0
-
-    return vertices, triangles, texture
-
-
-def project_vertices(positions, azimuth, elevation):
-    az = np.radians(azimuth)
-    el = np.radians(elevation)
-
-    # X-Plane OBJ8 coordinates:
-    # X = lateral, Y = vertical, Z = longitudinal.
-    # The catalogue models have their bow towards -Z.
-
-    camera = normalise([
-        np.sin(az) * np.cos(el),
-        np.sin(el),
-        -np.cos(az) * np.cos(el)
-    ])
-
-    right = normalise(
-        np.cross([0.0, 1.0, 0.0], camera)
-    )
-
-    up = normalise(np.cross(camera, right))
-
-    x = positions @ right
-    y = positions @ up
-    depth = positions @ camera
-
-    return x, y, depth, camera
-
-
-def sample_texture(texture, u, v):
-    height, width = texture.shape[:2]
-
-    # OBJ8 UV origin is bottom-left.
-    tx = np.clip(u, 0.0, 1.0) * (width - 1)
-    ty = (1.0 - np.clip(v, 0.0, 1.0)) * (height - 1)
-
-    x0 = np.floor(tx).astype(np.int32)
-    y0 = np.floor(ty).astype(np.int32)
-
-    x1 = np.minimum(x0 + 1, width - 1)
-    y1 = np.minimum(y0 + 1, height - 1)
-
-    fx = (tx - x0)[..., None]
-    fy = (ty - y0)[..., None]
-
-    top = (
-        texture[y0, x0] * (1.0 - fx)
-        + texture[y0, x1] * fx
-    )
-
-    bottom = (
-        texture[y1, x0] * (1.0 - fx)
-        + texture[y1, x1] * fx
-    )
-
-    return top * (1.0 - fy) + bottom * fy
-
-
-def render_icon(vertices, triangles, texture,
-                azimuth=AZIMUTH, elevation=ELEVATION):
-
-    width = WIDTH * SUPERSAMPLE
-    height = HEIGHT * SUPERSAMPLE
-    padding = PADDING * SUPERSAMPLE
-
-    positions = vertices[:, :3]
-    normals = vertices[:, 3:6]
-    uv = vertices[:, 6:8]
-
-    x, y, depth, camera = project_vertices(
-        positions, azimuth, elevation
-    )
-
-    span_x = max(float(np.ptp(x)), 1e-9)
-    span_y = max(float(np.ptp(y)), 1e-9)
-
-    scale = min(
-        (width - 2 * padding) / span_x,
-        (height - 2 * padding) / span_y
-    )
-
-    centre_x = (x.min() + x.max()) / 2.0
-    centre_y = (y.min() + y.max()) / 2.0
-
-    screen = np.column_stack((
-        (x - centre_x) * scale + width / 2.0,
-        -(y - centre_y) * scale + height / 2.0
-    ))
-
-    canvas = np.zeros(
-        (height, width, 4),
-        dtype=np.uint8
-    )
-
-    zbuffer = np.full(
-        (height, width),
-        -np.inf,
-        dtype=np.float64
-    )
-
-    light = normalise(
-        camera * 0.55 + np.array([0.0, 1.0, 0.0])
-    )
-
-    for triangle in triangles:
-
-        p = screen[triangle]
-        z = depth[triangle]
-        n = normals[triangle]
-        t = uv[triangle]
-
-        x0 = max(0, int(np.floor(p[:, 0].min())))
-        x1 = min(width - 1, int(np.ceil(p[:, 0].max())))
-
-        y0 = max(0, int(np.floor(p[:, 1].min())))
-        y1 = min(height - 1, int(np.ceil(p[:, 1].max())))
-
-        if x0 > x1 or y0 > y1:
-            continue
-
-        ax, ay = p[0]
-        bx, by = p[1]
-        cx, cy = p[2]
-
-        denominator = (
-            (by - cy) * (ax - cx)
-            + (cx - bx) * (ay - cy)
-        )
-
-        if abs(denominator) < 1e-10:
-            continue
-
-        yy, xx = np.mgrid[
-            y0:y1 + 1,
-            x0:x1 + 1
-        ]
-
-        px = xx + 0.5
-        py = yy + 0.5
-
-        w0 = (
-            (by - cy) * (px - cx)
-            + (cx - bx) * (py - cy)
-        ) / denominator
-
-        w1 = (
-            (cy - ay) * (px - cx)
-            + (ax - cx) * (py - cy)
-        ) / denominator
-
-        w2 = 1.0 - w0 - w1
-
-        inside = (
-            (w0 >= -1e-7)
-            & (w1 >= -1e-7)
-            & (w2 >= -1e-7)
-        )
-
-        fragment_depth = (
-            w0 * z[0]
-            + w1 * z[1]
-            + w2 * z[2]
-        )
-
-        depth_region = zbuffer[
-            y0:y1 + 1,
-            x0:x1 + 1
-        ]
-
-        visible = inside & (
-            fragment_depth > depth_region
-        )
-
-        if not np.any(visible):
-            continue
-
-        rows, cols = np.where(visible)
-
-        weights = np.column_stack((
-            w0[visible],
-            w1[visible],
-            w2[visible]
-        ))
-
-        fragment_uv = weights @ t
-        fragment_normals = weights @ n
-
-        lengths = np.linalg.norm(
-            fragment_normals,
-            axis=1,
-            keepdims=True
-        )
-
-        fragment_normals /= np.maximum(
-            lengths, 1e-12
-        )
-
-        diffuse = np.clip(
-            fragment_normals @ light,
-            0.0,
-            1.0
-        )
-
-        # Ambient lighting preserves darker hull details.
-        brightness = 0.65 + 0.35 * diffuse
-
-        colours = sample_texture(
-            texture,
-            fragment_uv[:, 0],
-            fragment_uv[:, 1]
-        )
-
-        # Alpha-cutout handling for transparent texels.
-        opaque = colours[:, 3] >= 0.5
-
-        if not np.any(opaque):
-            continue
-
-        rows = rows[opaque]
-        cols = cols[opaque]
-
-        colours = colours[opaque]
-        brightness = brightness[opaque]
-
-        colours[:, :3] *= brightness[:, None]
-        colours[:, 3] = 1.0
-
-        rgba = np.clip(
-            colours * 255.0 + 0.5,
-            0,
-            255
-        ).astype(np.uint8)
-
-        canvas[y0 + rows, x0 + cols] = rgba
-
-        depth_region[rows, cols] = (
-            fragment_depth[rows, cols]
-        )
-
-    image = Image.fromarray(canvas)
-
-    image = image.resize(
-        (WIDTH, HEIGHT),
-        Image.Resampling.LANCZOS
-    )
-
-    if image.getchannel("A").getbbox() is None:
-        raise ValueError("Rendered icon is completely transparent")
-
-    return image
-
-
-def generate_icon(model, output, azimuth, elevation):
-
-    vertices, triangles, texture = load_obj(model)
-
-    image = render_icon(
-        vertices,
-        triangles,
-        texture,
-        azimuth,
-        elevation
-    )
-
-    output.parent.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-    temporary = output.with_suffix(".tmp")
-
-    image.save(temporary, format="PNG")
-    temporary.replace(output)
-
-    print(
-        f"Generated: {output.name} | "
-        f"{len(vertices)} vertices | "
-        f"{len(triangles)} triangles | "
-        f"{WIDTH}x{HEIGHT} RGBA"
-    )
-
+from PIL import Image, ImageDraw
+import argparse
+import os
+import tempfile
+
+CELL=64
+COLS=ROWS=4
+SCALE=4
+TYPES=(
+    ('leisure','#aa83d3',((32,9),(40,31),(39,48),(25,48),(24,31)),'leisure'),
+    ('tourist','#efad52',((32,7),(40,13),(43,28),(42,49),(38,54),(26,54),(22,49),(21,28),(24,13)),'tourist'),
+    ('cruise','#f18ab5',((32,4),(43,11),(46,25),(46,50),(41,58),(23,58),(18,50),(18,25),(21,11)),'cruise'),
+    ('ped/sml','#70b4df',((32,11),(41,22),(41,47),(36,51),(28,51),(23,47),(23,22)),'ferry'),
+    ('ped/med','#70b4df',((32,5),(43,18),(43,53),(37,57),(27,57),(21,53),(21,18)),'ferry'),
+    ('veh/sml','#f18c70',((32,13),(45,22),(45,46),(19,46),(19,22)),'vehicle'),
+    ('veh/med','#f18c70',((32,7),(47,17),(47,53),(17,53),(17,17)),'vehicle'),
+    ('veh/big','#f18c70',((32,4),(49,15),(49,58),(15,58),(15,15)),'vehicle'),
+    ('cargo','#e6c34f',((32,4),(45,15),(45,57),(19,57),(19,15)),'cargo'),
+    ('tanker','#a7bbc9',((32,4),(42,9),(47,21),(47,49),(43,55),(32,58),(21,55),(17,49),(17,21),(22,9)),'tanker'),
+    ('fishing','#65c3bf',((32,10),(42,25),(40,47),(36,51),(28,51),(24,47),(22,25)),'fishing'),
+    ('military','#93b87c',((32,3),(40,16),(43,26),(40,52),(32,57),(24,52),(21,26),(24,16)),'military'),
+    ('tug','#bd9b73',((32,15),(42,18),(46,29),(46,42),(40,50),(24,50),(18,42),(18,29),(22,18)),'tug'),
+    ('service','#79accb',((32,8),(44,19),(46,43),(42,53),(22,53),(18,43),(20,19)),'service'),
+)
+def draw_icon(item):
+    token,color,coords,kind=item
+    im=Image.new('RGBA',(CELL*SCALE,CELL*SCALE))
+    d=ImageDraw.Draw(im)
+    def points(seq):return [(round(x*SCALE),round(y*SCALE)) for x,y in seq]
+    def rect(xy,fill,outline=None,width=1):
+        d.rectangle(tuple(round(v*SCALE) for v in xy),fill=fill,outline=outline,width=width*SCALE)
+    def line(seq,fill,width=1):
+        d.line(points(seq),fill=fill,width=width*SCALE,joint='curve')
+    hull=points(coords)
+    # Dark outline over pale chart and a light interior stroke over dark water.
+    d.polygon(hull,fill=color)
+    d.line(hull+[hull[0]],fill='#233746',width=3*SCALE,joint='curve')
+    d.line(hull+[hull[0]],fill='#eaf2f6',width=SCALE,joint='curve')
+    dark='#314958'; light='#edf5fa'
+    if kind=='cargo':
+        for y in (17,26,35,44):rect((23,y,41,y+6),dark)
+        rect((24,52,40,55),light)
+    elif kind=='tanker':
+        for x in (26,38):line(((x,18),(x,42)),dark,3)
+        for y in (23,33,43):line(((23,y),(41,y)),dark,2)
+        rect((24,49,40,54),light)
+    elif kind=='cruise':
+        rect((23,22,41,46),light)
+        rect((27,27,37,42),'#b34e7f')
+        rect((25,49,39,53),dark)
+    elif kind=='military':
+        rect((27,18,37,25),light)
+        rect((25,29,39,36),dark)
+        rect((28,43,36,50),light)
+    elif kind=='vehicle':
+        # Stylised cabin and open vehicle deck. Narrow inner tracks.
+        rect((25,24,39,29),light)
+        line(((27,34),(27,43)),dark,2);line(((37,34),(37,43)),dark,2)
+    elif kind=='ferry':
+        rect((27,26,37,41),light)
+        line(((28,32),(36,32)),dark,2)
+    elif kind=='leisure':
+        rect((29,29,35,40),light)
+    elif kind=='tourist':
+        rect((26,24,38,43),light);line(((27,30),(37,30)),dark,2)
+    elif kind=='fishing':
+        rect((27,27,37,34),light);line(((27,42),(37,42)),dark,3)
+    elif kind=='tug':
+        rect((27,24,37,32),light);line(((26,40),(38,40)),dark,3)
+    elif kind=='service':
+        rect((26,25,38,32),light);rect((26,38,38,46),dark)
+    # Transparent padding keeps adjacent atlas cells clear at texture edges.
+    fitted=im.resize((CELL-8,CELL-8),Image.Resampling.LANCZOS)
+    cell=Image.new("RGBA",(CELL,CELL),(0,0,0,0))
+    cell.paste(fitted,(4,4))
+    return cell
+def build_atlas():
+    atlas=Image.new('RGBA',(COLS*CELL,ROWS*CELL),(0,0,0,0))
+    for i,item in enumerate(TYPES):
+        atlas.paste(draw_icon(item),((i%COLS)*CELL,(i//COLS)*CELL))
+    return atlas
+
+def generate(path, *, force=False):
+    path=Path(path).absolute()
+    if any(p.is_symlink() for p in (path,*path.parents)):
+        raise ValueError('Symlink output not accepted: '+str(path))
+    atlas=build_atlas()
+    if path.exists():
+        if not path.is_file():
+            raise ValueError('Output is not a regular file: '+str(path))
+        try:
+            with Image.open(path) as current:
+                if (current.format=='PNG' and current.mode=='RGBA' and
+                        current.size==atlas.size and current.tobytes()==atlas.tobytes()):
+                    return path,False
+        except OSError:
+            pass
+        if not force:
+            raise ValueError('Existing file differs; choose another output or explicitly use --force: '+str(path))
+    path.parent.mkdir(parents=True,exist_ok=True)
+    fd,name=tempfile.mkstemp(prefix='.vessel-types-',suffix='.png',dir=path.parent)
+    os.close(fd)
+    tmp=Path(name)
+    try:
+        atlas.save(tmp,format='PNG',optimize=True)
+        with Image.open(tmp) as check:
+            if check.mode!='RGBA' or check.tobytes()!=atlas.tobytes():
+                raise ValueError('Generated atlas failed verification')
+        tmp.chmod(0o644)
+        if force:
+            os.replace(tmp,path)
+        else:
+            os.link(tmp,path)
+    finally:
+        tmp.unlink(missing_ok=True)
+    return path,True
 
 def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('output',nargs='?',type=Path,help='Optional PNG output path')
+    p.add_argument('--output-dir',type=Path,help='Write vessel_types.png to this directory')
+    p.add_argument('--force',action='store_true',help='Allow replacing a different existing atlas')
+    args=p.parse_args()
+    if args.output is not None and args.output_dir is not None:
+        p.error('Choose either output or --output-dir')
+    default=Path(__file__).resolve().parent.parent/'SeaTraffic/map_icons/vessel_types.png'
+    path=args.output or (args.output_dir/'vessel_types.png' if args.output_dir else default)
+    result,changed=generate(path,force=args.force)
+    print(('Generated: ' if changed else 'Already identical; unchanged: ')+str(result))
 
-    parser = argparse.ArgumentParser(
-        description="Generate SeaTraffic vessel map icons"
-    )
-
-    parser.add_argument(
-        "--ship-id",
-        help="Generate only the specified catalogue vessel"
-    )
-
-    parser.add_argument(
-        "--force",
-        action="store_true",
-        help="Replace existing individual icons"
-    )
-
-    parser.add_argument(
-        "--output-dir",
-        type=Path,
-        help="Optional separate preview output directory"
-    )
-
-    parser.add_argument(
-        "--azimuth",
-        type=float,
-        default=AZIMUTH
-    )
-
-    parser.add_argument(
-        "--elevation",
-        type=float,
-        default=ELEVATION
-    )
-
-    args = parser.parse_args()
-
-    catalogue = RESOURCE_ROOT / "ships.csv"
-
-    generated = 0
-    skipped = 0
-    failed = 0
-    matched = 0
-
-    with catalogue.open(
-        encoding="utf-8-sig",
-        newline=""
-    ) as handle:
-
-        reader = csv.DictReader(handle)
-
-        for vessel in reader:
-
-            ship_id = vessel["ship_id"].strip()
-
-            if args.ship_id and ship_id != args.ship_id:
-                continue
-
-            matched += 1
-
-            if vessel["enabled"].strip() != "1":
-                print(f"Skipped disabled vessel: {ship_id}")
-                skipped += 1
-                continue
-
-            model = RESOURCE_ROOT / vessel["model"].strip()
-
-            output = model.with_name(
-                model.stem + "_icon.png"
-            )
-
-            if args.output_dir:
-                output = args.output_dir / output.name
-
-            if output.exists() and not args.force:
-                print(f"Skipped existing: {output.name}")
-                skipped += 1
-                continue
-
-            print(
-                f"\n{ship_id}: "
-                f"{vessel['name']}"
-            )
-
-            try:
-                generate_icon(
-                    model,
-                    output,
-                    args.azimuth,
-                    args.elevation
-                )
-
-                generated += 1
-
-            except Exception as error:
-                print(f"ERROR: {error}")
-                failed += 1
-
-    print("\n===== GENERATION SUMMARY =====")
-    print(f"Matched:   {matched}")
-    print(f"Generated: {generated}")
-    print(f"Skipped:   {skipped}")
-    print(f"Failed:    {failed}")
-
-    if matched == 0:
-        raise SystemExit("No matching catalogue vessel")
-
-    if failed:
-        raise SystemExit(1)
-
-
-if __name__ == "__main__":
-    main()
+if __name__=='__main__':
+    try:
+        main()
+    except (ValueError,OSError) as exc:
+        raise SystemExit('STOP: '+str(exc))

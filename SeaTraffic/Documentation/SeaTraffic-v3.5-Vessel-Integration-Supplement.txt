@@ -1,0 +1,163 @@
+SeaTraffic v3.5 - Vessel Integration and Visual Enhancements
+User and Technical Manual supplement | 25 December 2026
+
+1. Getting started
+==================
+
+This supplement accompanies the existing User and Technical Manual, Edition 3, and the v3.2, v3.3 and v3.4 supplements. It documents the changes to vessel registration, preview, deployment and wakes in SeaTraffic v3.5. Existing routes, timetables, collision avoidance, visibility, lighting and smoke remain supported.
+
+The recommended workflow
+
+1. Prepare a compatible X-Plane OBJ8 vessel and its textures; use the optional XP Ship Studio converter if your source is an FSX MDLX model.
+2. Import the complete vessel into Route Studio, review its details and wakes, then enable it in the local catalogue.
+3. Create or select the intended route and assign the enabled vessel. Save the changes locally.
+4. With X-Plane closed, deploy vessel resources and route configuration. Restart the simulator and verify the result.
+
+Components and responsibilities
+
+Component | Purpose
+SeaTraffic Route Studio | Create and configure routes, registered vessels, wakes, assignments and deployments.
+SeaTraffic plugin | Runs the vessel simulation in XP12, including movement, wakes, native map symbols and telemetry.
+SeaTraffic Little Xpconnect | Optional bridge to Little Navmap. Use the SeaTraffic-compatible build accepting all 14 kinds.
+XP Ship Studio | Optional separate tool for conversion/export; not necessary when importing an existing compatible OBJ8.
+
+Keep backups. Use licensed or personally authorised models. A model usable on your own simulator is not automatically licensed for redistribution. No imported FSX vessel models are required or included with the SeaTraffic v3.5 core workflow.
+
+2. Prepare and inspect a vessel
+===============================
+
+Working with an existing OBJ8
+
+Place a complete OBJ8 vessel and every referenced texture in an incoming vessel folder. The default is ~/my_projects/seatraffic_studio/incoming_vessels; Studio can use another directory via Vessels > Set incoming vessels folder. A compatible SeaTraffic vessel has waterline Y=0, its bow at local Z=0 and positive Z aft. A texture must be available at its relative OBJ path.
+
+Optional FSX conversion in XP Ship Studio
+
+1. Launch the converter without an OBJ8 argument to start with a blank preview. Select the FSX .mdl, matching Texture folder (or individual texture files), and a separate conversion output directory.
+2. Use Auto LOD where available. It avoids a placeholder geometry when a valid hull occurs in a different LOD. Review the reported LOD, material textures and resulting dimensions.
+3. Use Preview to inspect source components from bow, stern, top and sides. Check the day and night appearance, texture orientation, waterline and source bow direction. Reverse source V only when needed. Adjust day gamma if the saved texture needs improvement.
+4. In Export to SeaTraffic, enter the vessel name, select its category, confirm the bow direction, keep the desired components visible and choose the incoming folder. Use cleaned night textures only if intended. Export the combined vessel.
+5. Inspect Final OBJ8 (the saved combined export). Check waterline, orientation, hull, deck, rigging and textures before registering it. Day/night conditions and XP12 lighting can still affect appearance.
+
+What is exported?
+
+The converter combines the intended geometry, normals, material textures and UVs into a single SeaTraffic-ready OBJ8 with an atlas and, where applicable, a night texture. The vessel.json metadata and optional <model>_thumbnail.png remain useful for the local import workflow. Export a single vessel at a time; do not register its individual components separately.
+
+Supported conversion is static FSX MDLX geometry and compatible textures. Older FS2004 MDLs, unsupported animation or material features may require separate work. The sample fleet generator is under Tools, not part of the regular import process.
+
+3. Import, review and enable
+============================
+
+Register a new vessel
+
+1. In Studio open Vessels > Import new vessel models... (or Import new vessel in the Vessel catalogue). Choose the category first, then select the final OBJ8 in the incoming category folder and confirm the display name.
+2. Review the proposed name, speed, measured length and beam. Studio checks existing registration, validates shared wakes, and generates missing complete bow, side, stern and ripple groups for a new vessel. Partial or invalid resource groups should be repaired, not ignored.
+3. Accept the import. When asked whether to enable the imported vessel, choose Yes if it is ready. Choose No if you still need to review it; the vessel remains registered but disabled.
+4. Use Vessel catalogue to review its ID, category, model, dimensions, speed, wake size, Show wake and Enabled in SeaTraffic. Select Check wakes if needed, then Save changes locally.
+
+File organisation and vessel identity
+
+New imports use workspace/ships/<category>/<vessel ID>/; a slash in a category token becomes an underscore in the directory name (for example, ped_sml). The ID (such as ST0001) is the stable catalogue identity. Different names and liveries may share geometry, but byte-identical asset duplicates should not be registered twice. Keep the model/texture folder together.
+
+Rename or replace a vessel
+
+To rename a vessel, select it in Vessel catalogue, edit Vessel name and Save changes locally. Keep the same ID so assignments are preserved. Deploy vessel resources again for the new display name to reach XP12 and LNM. For a model replacement use Browse local replacement, select the correct category/model and validate the new dimensions and wakes; do not rename files behind Studio.
+
+The Studio preview now draws the complete OBJ8 triangle set rather than skipping triangles. The preview reflects the saved asset more closely, but is not an exact simulation of XP12 lighting or water effects.
+
+4. All 14 vessel categories
+===========================
+
+The following table is derived from the accepted Studio ship-type definitions. These are category fallback speeds and reference model lengths, not required dimensions or timetable speeds. A registered vessel uses its measured length/beam; catalogue and route speed overrides are supported.
+
+Route type | Category | knots | ref. m
+leisure | Leisure boat | 3.89 | 16
+tourist | Tourist boat | 5.83 | 30
+cruise | Cruise ship | 23.33 | 160
+ped/sml | Passenger ferry, small | 21.38 | 22
+ped/med | Passenger ferry, medium | 31.10 | 42
+veh/sml | Vehicle ferry, small | 9.72 | 22
+veh/med | Vehicle ferry, medium | 11.66 | 60
+veh/big | Vehicle ferry, large | 19.44 | 152
+cargo | Cargo / container | 15.55 | 190
+tanker | Tanker | 15.55 | 250
+fishing | Fishing vessel | 9.72 | 30
+military | Military / naval vessel | 19.44 | 130
+tug | Tug / harbour towage | 9.72 | 30
+service | Service / workboat | 11.66 | 40
+
+Automatic wake size
+
+Auto selects small when measured length is under 40 m, medium from 40 m to under 80 m, and large at 80 m or more. A route wake-size override has priority over the catalogue wake size. Existing legacy vessels can retain shared wake resources. New categories can be used with compatible registered models; the category list does not by itself supply a model for every kind.
+
+The service token identifies a service/workboat, not a separate work token. Avoid changing a registered vessel ID or route type merely to force a particular icon.
+
+5. Assign and deploy
+====================
+
+1. Select or draw the route in Studio; set the intended type and save the route. Open Routes > Vessel assignments... (or the Assignments button).
+2. Select the desired catalogue vessel, click Assign / enable and Save locally. If the catalogue vessel is disabled, accept the enable prompt after review or leave the assignment unchanged. An enabled assignment and enabled catalogue entry are both required for explicit assignment.
+3. Close X-Plane. Under Deployment, select Deploy vessel resources only... for new/changed models, names, catalogue, lighting and wakes.
+4. Also select Deploy route configuration only... for new/changed routes, assignments, terminals and route settings. Use Deploy / Install workspace... when you intentionally need a complete workspace deployment.
+5. Review the destination and change summary before confirming. The existing affected files are backed up. Restart XP12; check plugin traffic and the map and, when used, LNM.
+
+What changed? | Deploy
+New vessel / renamed vessel / model or wake edit | Vessel resources only
+New route / route settings / assignment change | Route configuration only
+New vessel AND new route / assignment | Both operations, or full workspace
+Edited only local settings | Save locally first; deploy matching scope
+
+Check when a ship does not appear
+
+Open Deployment > XP deployment history / Recovery... to verify you did not perform the same deployment twice. In XP12 Log.txt, a model loaded message confirms assets are available, but not that the vessel has a live route. Look for the runtime identity with Catalogue ID, route ID and Selection ASSIGNED. A vessel can also be outside the rendering/tracking radius or unavailable under its route schedule.
+
+Multiple enabled assignments on one route are candidate vessels, not a timetable. Route scheduling, cadence and berth controls are separate settings. A local save is not an X-Plane deployment.
+
+6. Map symbols, wakes and performance
+=====================================
+
+One shared map atlas
+
+SeaTraffic now uses one top-down, colour-coded 14-category icon atlas (map_icons/vessel_types.png). Symbols rotate with vessel heading and use a fixed 40 UI-unit icon cell across valid map scales. Older per-vessel map icon PNGs are not needed. The optional converter thumbnail is a local preview image, not an XP12 or Little Navmap map icon. See section 7 for the illustrated symbol and colour key.
+
+Little Navmap connection
+
+The SeaTraffic-compatible Little Xpconnect build accepts category values 1 through 14. An older bridge filtering at 10 may omit fishing, military, tug or service vessels even though they are loaded in XP12. Verify XP12 itself first, then the connection and its AI boat display. Little Navmap uses the telemetry identity, position and model dimensions; an XP12 map PNG is not sent to LNM.
+
+Extended ripple trails
+
+Individual port/starboard ripples extend towards the length of the central stern wake and fade through three stages. Each pair retains its geographic emission position and heading, so the trail is not dragged with a turning vessel. The central, bow and attached side wakes are unchanged. New ripple emission uses the existing 2-knot minimum and 75% of effective cruise speed.
+
+Effective wake size | Central patch life | Ripple reach
+Small | 16 s | Based on hull length and speed; at least 24 s
+Medium | 24 s | Based on hull length and speed
+Large | 48 s | Based on hull length and speed
+
+Technical estimate: ripple lifetime = central patch lifetime + time to travel 90% of the hull length at emission speed + a 2 s allowance; bound to 24-96 s. There are up to 28 pairs per vessel, adaptive spacing and an unchanged global ceiling of 512 ripple instances. Exact apparent length varies with turns, speed, fade textures, and the available instance budget.
+
+Tune traffic density, not just graphics
+
+Use the existing visibility/tracking and route scheduling settings for your machine and flight profile. Longer departure intervals can reduce simultaneous traffic. Change settings gradually and compare frame rate in the same area. No specific frame rate improvement or ferry interval is imposed as a public default.
+
+
+7. X-Plane map symbol key
+=======================
+
+The visual key uses the exact shared SeaTraffic atlas. The bow is shown pointing up for reference and rotates with vessel heading on the map. Symbols remain approximately the same on-screen size as you zoom; they are not scale drawings.
+
+Category | Route type | X-Plane hull colour
+Leisure boat | leisure | Lavender (#AA83D3)
+Tourist boat | tourist | Amber (#EFAD52)
+Cruise ship | cruise | Pink (#F18AB5)
+Passenger ferry, small | ped/sml | Light blue (#70B4DF)
+Passenger ferry, medium | ped/med | Light blue (#70B4DF)
+Vehicle ferry, small | veh/sml | Coral (#F18C70)
+Vehicle ferry, medium | veh/med | Coral (#F18C70)
+Vehicle ferry, large | veh/big | Coral (#F18C70)
+Cargo / container | cargo | Gold (#E6C34F)
+Tanker | tanker | Blue-grey (#A7BBC9)
+Fishing vessel | fishing | Turquoise (#65C3BF)
+Military / naval vessel | military | Olive green (#93B87C)
+Tug / harbour towage | tug | Tan (#BD9B73)
+Service / workboat | service | Steel blue (#79ACCB)
+
+Small and medium passenger ferries share light blue; vehicle ferries share coral. Their silhouette sizes differ. Use the vessel label and type to distinguish them. This is the SeaTraffic layer in X-Plane 12 only: Route Studio route colours and Little Navmap boat symbols are separate representations.

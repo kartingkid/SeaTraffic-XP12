@@ -1,11 +1,11 @@
-# Building SeaTraffic v3.4 on Linux
+# Building SeaTraffic v3.5 on Linux
 
-## Current release: SeaTraffic v3.4
+## Current release: SeaTraffic v3.5
 
-**Use the v3.4 plugin and Studio.** Read [SeaTraffic-v3.4-Collision-Avoidance-Supplement.pdf](SeaTraffic-v3.4-Collision-Avoidance-Supplement.pdf) and [V3.4-RELEASE-NOTES.md](V3.4-RELEASE-NOTES.md) for the current collision avoidance, tracking and diagnostic behaviour. The Edition 3 manual and earlier supplements remain available for unchanged features. The new public package includes 20 km rendering and 75 km tracking. Keep personal settings and configurations when upgrading; do not replace them with the supplied sample data unintentionally. Detailed collision diagnostics is off by default; automatic collision avoidance remains active. LittleXpconnect and Regions downloads retain their previous versions. The following earlier guide text is retained for other installation, operation and reference details; this section supersedes its older version and visibility guidance.
+Read [SeaTraffic-v3.5-Vessel-Integration-Supplement.pdf](SeaTraffic-v3.5-Vessel-Integration-Supplement.pdf) and [V3.5-RELEASE-NOTES.md](V3.5-RELEASE-NOTES.md). All fourteen vessel types are supported in Route Studio and the XP12 map; use the illustrated key for map symbols. The updated SeaTraffic-LittleXpconnect-v3.5 download enables kinds 1–14 in Little Navmap; its upstream identity is unchanged. The optional XP-Ship-Studio-v3.5-Source.zip is a separate MIT-licensed converter source download requiring Python, Tkinter, NumPy and Pillow. It contains no vessel models or textures. Regions and the previously published sample route/vessel files are unchanged. For an upgrade, back up the plugin and Studio workspace; preserve your routes, vessel catalogue, assignments, settings, lighting and models. Install the new plugin binary AND map_icons/vessel_types.png together. Use the new Studio source and docs; keep your personal workspace. Legacy per-vessel/category map PNGs are no longer used; never remove a referenced model texture. See the new supplement for vessel import/deployment and longer ripple wakes. This Linux runtime requires GLIBC symbol versions up to 2.38; other library dependencies also apply. The public visibility configuration retains 20 km render / 75 km tracking; private preferences and ferry frequencies are not included. The existing Edition 3 manual and earlier supplements remain valid for historical and unchanged features.
 
 
-SeaTraffic v3.4 is a community-maintained continuation
+SeaTraffic v3.5 is a community-maintained continuation
 of the original SeaTraffic plugin by Jonathan Harris
 (Marginal).
 
@@ -93,7 +93,7 @@ From the source directory:
 
 The result should be a 64-bit Linux shared object.
 
-The distributed v3.4 binary requires glibc 2.38
+The distributed v3.5 binary requires glibc 2.38
 or later and libGL.so.1. Its direct shared library
 dependencies also include libm.so.6 and libc.so.6.
 These requirements were verified using readelf.
@@ -117,8 +117,8 @@ distribution copy:
 Keep the original debugging binary if required
 for development or troubleshooting.
 
-The v3.4 distribution binary has non-loaded debug
-information removed. The v3.4 runtime has been accepted
+The v3.5 distribution binary has non-loaded debug
+information removed. The v3.5 runtime has been built and reviewed
 through functional testing in X-Plane 12.
 
 ## 7. Install the compiled plugin
@@ -155,8 +155,8 @@ configuration application and is distributed
 separately.
 
 The optional modified Little Xpconnect integration
-is distributed separately. Its existing v3.1
-release assets are unchanged for SeaTraffic v3.4.
+is distributed separately. Its v3.5
+Linux binary and corresponding source are available separately; kinds 1–14 are supported.
 
 ## 9. Licensing and attribution
 

@@ -1,8 +1,8 @@
-# SeaTraffic Studio — User guide v3.4
+# SeaTraffic Studio — User guide v3.5
 
-## Current release: SeaTraffic v3.4
+## Current release: SeaTraffic v3.5
 
-**Use the v3.4 plugin and Studio.** Read [SeaTraffic-v3.4-Collision-Avoidance-Supplement.pdf](SeaTraffic-v3.4-Collision-Avoidance-Supplement.pdf) and [V3.4-RELEASE-NOTES.md](V3.4-RELEASE-NOTES.md) for the current collision avoidance, tracking and diagnostic behaviour. The Edition 3 manual and earlier supplements remain available for unchanged features. The new public package includes 20 km rendering and 75 km tracking. Keep personal settings and configurations when upgrading; do not replace them with the supplied sample data unintentionally. Detailed collision diagnostics is off by default; automatic collision avoidance remains active. LittleXpconnect and Regions downloads retain their previous versions. The following earlier guide text is retained for other installation, operation and reference details; this section supersedes its older version and visibility guidance.
+Read [SeaTraffic-v3.5-Vessel-Integration-Supplement.pdf](SeaTraffic-v3.5-Vessel-Integration-Supplement.pdf) and [V3.5-RELEASE-NOTES.md](V3.5-RELEASE-NOTES.md). All fourteen vessel types are supported in Route Studio and the XP12 map; use the illustrated key for map symbols. The updated SeaTraffic-LittleXpconnect-v3.5 download enables kinds 1–14 in Little Navmap; its upstream identity is unchanged. The optional XP-Ship-Studio-v3.5-Source.zip is a separate MIT-licensed converter source download requiring Python, Tkinter, NumPy and Pillow. It contains no vessel models or textures. Regions and the previously published sample route/vessel files are unchanged. For an upgrade, back up the plugin and Studio workspace; preserve your routes, vessel catalogue, assignments, settings, lighting and models. Install the new plugin binary AND map_icons/vessel_types.png together. Use the new Studio source and docs; keep your personal workspace. Legacy per-vessel/category map PNGs are no longer used; never remove a referenced model texture. See the new supplement for vessel import/deployment and longer ripple wakes. This Linux runtime requires GLIBC symbol versions up to 2.38; other library dependencies also apply. The public visibility configuration retains 20 km render / 75 km tracking; private preferences and ferry frequencies are not included. The existing Edition 3 manual and earlier supplements remain valid for historical and unchanged features.
 
 
 ## 1. Initialise your workspace
@@ -49,7 +49,7 @@ Enter both First departure and Last departure in UTC HH:MM, or leave both blank 
 
 For example, five vessels on a shuttle with a cycle of about 810 minutes and a 180-minute interval can depart at 10:00, 13:00, 16:00 and 19:00 UTC with a 10:00–21:30 departure window. A season of 04-01 to 09-30 restricts new departures. If too few vessels are available, the effective interval increases rather than increasing vessel speed. Check the Studio advisory, save, validate, close X-Plane, deploy and restart.
 
-Day-of-week scheduling is not implemented. Calendar handling uses simulator day-of-year without a year. Scheduled fleets currently use a common model; full berth collision avoidance is not provided.
+See the scheduling supplement for supported calendar fields and the v3.4 collision-avoidance supplement for current automatic passing, speed adjustment and berth-occupancy handling. Calendar handling uses simulator day-of-year without a year.
 
 ## Fleet smoke and assignment reporting in v3.3
 
@@ -57,3 +57,11 @@ See [Animated Smoke and Fleet Guide](V3.3-SMOKE-AND-FLEET.md) or Help → Animat
 
 
 **Edition 3 manual:** See SeaTraffic-User-and-Technical-Manual-Edition-3.pdf (also supplied as searchable Studio Help). Clean Studio includes two registered public regions, Worldwide and Great Britain, and the full 18-vessel catalogue. Browse model lists on-disk model files; the catalogue selector lists registered vessels.
+
+## Import and deploy vessels in v3.5
+
+Open the vessel catalogue and choose the intended vessel category before browsing the incoming OBJ8 model. Select the vessel, confirm its display name and dimensions, and complete registration; Studio checks its associated resources and prepares missing individual wakes. Preview the full saved OBJ8 mesh, and confirm that the registered vessel is enabled. Assign the vessel to the selected route in Assignments and save the route configuration. A registered model alone will not create a route or an assignment.
+
+With X-Plane closed, deploy the vessel resources when a new vessel or its resources have changed, and deploy route configuration when a route or assignment has changed. These are separate operations. Check deployment history to confirm both succeeded; close and restart X-Plane. Rename a registered vessel in its catalogue details rather than altering the OBJ filename or catalogue identifier. The illustrated X-Plane map category key is available in Studio Help and the v3.5 supplement.
+
+The optional XP Ship Studio converter is a separate MIT-licensed source distribution. Convert only models you have permission to use; inspect the final OBJ8 and associated textures before importing. No FSX models or textures are supplied with the converter.

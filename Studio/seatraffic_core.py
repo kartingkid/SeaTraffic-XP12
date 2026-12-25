@@ -512,7 +512,8 @@ def compute_normals(verts, faces):
     return out
 
 
-def load_obj8(path, max_faces=12000):
+def load_obj8(path, max_faces=None):
+    """Read complete geometry; legacy max_faces is accepted but never subsamples."""
     verts, uvs, normals, idx, runs = [], [], [], [], []
     tex_name = None
     cut = gcut = None                # current alpha cut-off state (see ATTR_no_blend / ATTR_blend / ATTR_shadow_blend)
@@ -558,16 +559,13 @@ def load_obj8(path, max_faces=12000):
     for off, cnt, ct, mt in runs:
         for k in range(off, min(off + cnt, len(idx)) - 2, 3):
             a, b, c = idx[k:k + 3]
-            if a < n and b < n and c < n:
+            if 0 <= a < n and 0 <= b < n and 0 <= c < n:
                 faces.append((a, b, c))
                 cuts.append(ct)
                 mats.append(mt)
     if not verts or not faces:
         raise ValueError('No triangles found in %s' % os.path.basename(path))
     total = len(faces)
-    if total > max_faces:
-        step = math.ceil(total / max_faces)
-        faces, cuts, mats = faces[::step], cuts[::step], mats[::step]
     if all(nx == 0 and ny == 0 and nz == 0 for nx, ny, nz in normals):
         normals = None
     mesh = Mesh(verts, faces, total, uvs, normals, cuts, tex_name, mats)
@@ -667,7 +665,7 @@ _LL = math.sqrt(sum(c * c for c in _LIGHT))
 _LIGHT = tuple(c / _LL for c in _LIGHT)
 
 
-def project_mesh(mesh, yaw, pitch, width, height, zoom=1.0, limit=3500):
+def project_mesh(mesh, yaw, pitch, width, height, zoom=1.0, limit=None):
     """Orthographic projection (flat-shaded polygons; the no-numpy fallback).
     -> list of (shade 0..1, [x1,y1,x2,y2,x3,y3]) sorted far-to-near."""
     cy, sy, cp, sp = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch)
@@ -686,8 +684,7 @@ def project_mesh(mesh, yaw, pitch, width, height, zoom=1.0, limit=3500):
     scale = zoom * 0.45 * min(width, height) / mesh.radius
     hx, hy = width / 2.0, height / 2.0
     out = []
-    step = max(1, math.ceil(len(mesh.faces) / float(limit)))
-    for a, b, c in mesh.faces[::step]:
+    for a, b, c in mesh.faces:
         pa, pb, pc = pts[a], pts[b], pts[c]
         ux, uy, uz = pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]
         vx, vy, vz = pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]
@@ -720,20 +717,23 @@ UNTEXTURED = (205, 214, 226)
 
 
 def render_image(mesh, tex, yaw, pitch, width, height, zoom=1.0, scale=1.0, limit=None, flip=None, transparent=False):
-    """Software-rasterise the model with its texture, a z-buffer and per-vertex lighting.
-    Needs numpy + Pillow. -> PIL.Image (RGB) of size width x height.
-    scale < 1 renders smaller and upsizes (fast, for dragging); limit caps the number of triangles."""
+    """Complete-mesh orthographic rasterisation with a per-pixel depth buffer.
+
+    The legacy limit argument is accepted for compatibility, but never drops
+    geometry. Interactive rendering reduces pixel resolution only. Candidate
+    pixels are processed in bounded batches, even for a single large triangle.
+    Alpha cut-outs, mip filtering, per-face materials and texture flip retain
+    their established Studio behaviour.
+    """
     import numpy as np
     from PIL import Image
     W, H = max(8, int(width * scale)), max(8, int(height * scale))
-    # background gradient
     t = np.linspace(0.0, 1.0, H, dtype=np.float32)[:, None, None]
     top, bot = np.array(BG_TOP, np.float32), np.array(BG_BOTTOM, np.float32)
-    img = np.broadcast_to(top * (1 - t) + bot * t, (H, W, 3)).copy()
-    zbuf = np.full((H, W), -1e30, np.float32)
-
-    V = np.array(mesh.verts, np.float64) - np.array(mesh.centre)
-    N = np.array(mesh.normals, np.float64)
+    img = np.broadcast_to(top * (1 - t) + bot * t, (H, W, 3)).copy().reshape(-1, 3)
+    zbuf = np.full(W * H, -1e30, np.float32)
+    V = np.asarray(mesh.verts, dtype=np.float64) - np.asarray(mesh.centre)
+    N = np.asarray(mesh.normals, dtype=np.float64)
     cy, sy, cp, sp = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch)
 
     def rot(A):
@@ -746,84 +746,99 @@ def render_image(mesh, tex, yaw, pitch, width, height, zoom=1.0, scale=1.0, limi
     SX = W / 2.0 + P[:, 0] * sc
     SY = H / 2.0 - P[:, 1] * sc
     SZ = P[:, 2]
-    L = np.array(_LIGHT)
-    UV = np.array(mesh.uvs, np.float64)
-    faces = mesh.faces
-    cuts = mesh.cuts
-    step = 1
-    if limit and len(faces) > limit:
-        step = int(math.ceil(len(faces) / float(limit)))
-    if tex is not None:
-        TH, TW = tex.pixels.shape[:2]
-        tflip = tex.flip if flip is None else flip
-        nlev = len(tex.mips)
-    mats = mesh.mats
-    UVl = mesh.uvs
-    for fi in range(0, len(faces), step):
-        a, b, c = faces[fi]
-        x0, y0, x1, y1, x2, y2 = SX[a], SY[a], SX[b], SY[b], SX[c], SY[c]
-        det = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
-        if abs(det) < 1e-9:
-            continue
-        minx, maxx = max(int(math.floor(min(x0, x1, x2))), 0), min(int(math.ceil(max(x0, x1, x2))), W - 1)
-        miny, maxy = max(int(math.floor(min(y0, y1, y2))), 0), min(int(math.ceil(max(y0, y1, y2))), H - 1)
-        if minx > maxx or miny > maxy:
-            continue
-        px, py = np.meshgrid(np.arange(minx, maxx + 1, dtype=np.float32) + 0.5,
-                             np.arange(miny, maxy + 1, dtype=np.float32) + 0.5)
-        l0 = ((y1 - y2) * (px - x2) + (x2 - x1) * (py - y2)) / det
-        l1 = ((y2 - y0) * (px - x2) + (x0 - x2) * (py - y2)) / det
-        l2 = 1.0 - l0 - l1
-        inside = (l0 >= -1e-4) & (l1 >= -1e-4) & (l2 >= -1e-4)
-        if not inside.any():
-            continue
-        z = l0 * SZ[a] + l1 * SZ[b] + l2 * SZ[c]
-        zb = zbuf[miny:maxy + 1, minx:maxx + 1]
-        m = inside & (z > zb)
-        if not m.any():
-            continue
-        # per-vertex lighting; flip normals on triangles facing away so inside faces are lit sensibly
-        back = (Nr[a, 2] + Nr[b, 2] + Nr[c, 2]) < 0      # normals point away from the camera: we see the back of this surface
-        lv = [max(0.0, float(np.dot(-Nr[i] if back else Nr[i], L))) for i in (a, b, c)]
-        light = 0.62 + 0.50 * (l0 * lv[0] + l1 * lv[1] + l2 * lv[2])      # bright daylight: strong ambient + sun
-        if back:
-            light = light * 0.8
-        dif, emi = mats[fi]
-        dif, emi = np.array(dif, np.float32), np.array(emi, np.float32)
-        if tex is not None:
-            # pick the mip level whose texels are about one pixel in size
-            ua, ub, uc = UVl[a], UVl[b], UVl[c]
-            uvarea = abs((ub[0] - ua[0]) * (uc[1] - ua[1]) - (uc[0] - ua[0]) * (ub[1] - ua[1])) * TW * TH
-            ratio = uvarea / (abs(det) + 1e-9)
-            lvl = 0 if ratio <= 1.0 else min(nlev - 1, int(round(0.5 * math.log2(ratio))))
-            pix = tex.mips[lvl]
-            th, tw = pix.shape[:2]
-            u = (l0 * ua[0] + l1 * ub[0] + l2 * uc[0])[m]
-            v = (l0 * ua[1] + l1 * ub[1] + l2 * uc[1])[m]
-            ix = np.clip(((u % 1.0) * tw).astype(np.int32), 0, tw - 1)
-            iy = np.clip((((1.0 - (v % 1.0)) if tflip else (v % 1.0)) * th).astype(np.int32), 0, th - 1)
-            texel = pix[iy, ix]
-            keep = np.ones(len(ix), bool)
-            if cuts[fi] is not None:
-                keep = texel[:, 3] >= cuts[fi] * 255.0
-            rgb = texel[:, :3].astype(np.float32) * (light[m][:, None] * dif[None, :] + emi[None, :])
-        else:
-            keep = np.ones(int(m.sum()), bool)
-            rgb = np.array(UNTEXTURED, np.float32)[None, :] * (light[m][:, None] * dif[None, :] + emi[None, :])
-        # write pixels (honouring alpha cut-outs)
-        sel = np.zeros_like(m)
-        sel[m] = keep
-        sub = img[miny:maxy + 1, minx:maxx + 1]
-        sub[sel] = np.clip(rgb[keep], 0, 255)
-        zb[sel] = z[sel]
-    if transparent:                                    # alpha = pixels the model actually covers
-        alpha = ((zbuf > -1e29) * 255).astype(np.uint8)
-        out = Image.fromarray(np.dstack([np.clip(img, 0, 255).astype(np.uint8), alpha]), 'RGBA')
+    F = np.asarray(mesh.faces, dtype=np.int64)
+    if F.size:
+        x, y = SX[F], SY[F]
+        det = (y[:, 1]-y[:, 2])*(x[:, 0]-x[:, 2])+(x[:, 2]-x[:, 1])*(y[:, 0]-y[:, 2])
+        # Bounds of each projected face, clipped before calculating pixel counts.
+        left = np.maximum(np.floor(x.min(axis=1)), 0)
+        right = np.minimum(np.ceil(x.max(axis=1)), W-1)
+        top_y = np.maximum(np.floor(y.min(axis=1)), 0)
+        bottom = np.minimum(np.ceil(y.max(axis=1)), H-1)
+        visible = np.flatnonzero((np.abs(det)>1e-9)&(left<=right)&(top_y<=bottom))
+        x, y, det = x[visible], y[visible], det[visible]
+        F = F[visible]
+        left, right = left[visible].astype(np.int64), right[visible].astype(np.int64)
+        top_y, bottom = top_y[visible].astype(np.int64), bottom[visible].astype(np.int64)
+        bw = right-left+1
+        ends = np.cumsum(bw*(bottom-top_y+1), dtype=np.int64)
+        starts = np.r_[0, ends[:-1]]
+        if len(visible):
+            mats = np.asarray(mesh.mats, dtype=np.float64)[visible]
+            cuts = np.asarray([-1.0 if c is None else c for c in mesh.cuts], dtype=np.float64)[visible]
+            n = Nr[F]
+            back = n[:, :, 2].sum(axis=1)<0
+            light = np.maximum(0.0, n @ np.asarray(_LIGHT))
+            light[back] = np.maximum(0.0, -(n[back] @ np.asarray(_LIGHT)))
+            factor = np.where(back, .8, 1.)
+            if tex is not None:
+                UV = np.asarray(mesh.uvs, dtype=np.float64)[F]
+                TH, TW = tex.pixels.shape[:2]
+                tflip = tex.flip if flip is None else flip
+                d1, d2 = UV[:, 1]-UV[:, 0], UV[:, 2]-UV[:, 0]
+                uvarea = np.abs(d1[:, 0]*d2[:, 1]-d1[:, 1]*d2[:, 0])*TW*TH
+                ratio = uvarea/(np.abs(det)+1e-9)
+                levels = np.clip(np.rint(.5*np.log2(np.maximum(ratio, 1.0))), 0, len(tex.mips)-1).astype(np.int64)
+            # The flattened bounding boxes form a continuous candidate stream.
+            # Sampling every pixel centre (not every Nth triangle) preserves surfaces.
+            batch = 262144
+            for offset in range(0, int(ends[-1]), batch):
+                q = np.arange(offset, min(offset+batch, int(ends[-1])), dtype=np.int64)
+                fi = np.searchsorted(ends, q, side='right')
+                local = q-starts[fi]
+                px = left[fi]+local%bw[fi]
+                py = top_y[fi]+local//bw[fi]
+                xx, yy = px+.5, py+.5
+                a = ((y[fi, 1]-y[fi, 2])*(xx-x[fi, 2])+(x[fi, 2]-x[fi, 1])*(yy-y[fi, 2]))/det[fi]
+                b = ((y[fi, 2]-y[fi, 0])*(xx-x[fi, 2])+(x[fi, 0]-x[fi, 2])*(yy-y[fi, 2]))/det[fi]
+                c = 1.-a-b
+                inside = (a>=-1e-4)&(b>=-1e-4)&(c>=-1e-4)
+                if not inside.any(): continue
+                fi = fi[inside]
+                pixel = (py[inside]*W+px[inside])
+                weights = np.stack((a[inside], b[inside], c[inside]), axis=1)
+                depth = np.sum(weights*SZ[F[fi]], axis=1).astype(np.float32)
+                nearer = depth>zbuf[pixel]
+                if not nearer.any(): continue
+                fi, pixel, weights, depth = fi[nearer], pixel[nearer], weights[nearer], depth[nearer]
+                if tex is not None:
+                    uv = np.sum(weights[:, :, None]*UV[fi], axis=1)
+                    mip = levels[fi]
+                    rgba = np.empty((len(fi), 4), dtype=np.uint8)
+                    for lev in np.unique(mip):
+                        m = mip==lev
+                        pixels = tex.mips[int(lev)]
+                        th, tw = pixels.shape[:2]
+                        u, v = uv[m, 0]%1., uv[m, 1]%1.
+                        ix = np.clip((u*tw).astype(np.int64), 0, tw-1)
+                        iy = np.clip(((1.-v if tflip else v)*th).astype(np.int64), 0, th-1)
+                        rgba[m] = pixels[iy, ix]
+                    opaque = rgba[:, 3]>=cuts[fi]*255.
+                    fi, pixel, weights, depth, rgba = fi[opaque], pixel[opaque], weights[opaque], depth[opaque], rgba[opaque]
+                if not len(fi): continue
+                # For pixels hit by multiple faces choose nearest; equal depth
+                # retains the first face, matching the original strict z test.
+                order = np.lexsort((-fi, depth, pixel))
+                sorted_pixels = pixel[order]
+                last = np.r_[sorted_pixels[1:]!=sorted_pixels[:-1], True]
+                hit = order[last]
+                fi, pixel, weights, depth = fi[hit], pixel[hit], weights[hit], depth[hit]
+                illumination = (.62+.50*np.sum(weights*light[fi], axis=1))*factor[fi]
+                rgb = rgba[hit, :3].astype(np.float64) if tex is not None else np.asarray(UNTEXTURED, dtype=np.float64)
+                img[pixel] = np.clip(rgb*(illumination[:, None]*mats[fi, 0]+mats[fi, 1]), 0, 255)
+                zbuf[pixel] = depth
+    out = img.reshape(H, W, 3).astype(np.uint8)
+    if transparent:
+        alpha = ((zbuf.reshape(H,W)>-1e29)*255).astype(np.uint8)
+        result = Image.fromarray(np.dstack([out, alpha]), 'RGBA')
     else:
-        out = Image.fromarray(img.astype(np.uint8), 'RGB')
-    if (W, H) != (int(width), int(height)):
-        out = out.resize((int(width), int(height)), Image.BILINEAR)
-    return out
+        result = Image.fromarray(out, 'RGB')
+    if (W,H)!=(int(width),int(height)):
+        if transparent:
+            result = result.convert('RGBa').resize((int(width),int(height)), Image.BILINEAR).convert('RGBA')
+        else:
+            result = result.resize((int(width),int(height)), Image.BILINEAR)
+    return result
 
 
 def render_hq(mesh, tex, yaw, pitch, width, height, zoom=1.0, flip=None, transparent=False):

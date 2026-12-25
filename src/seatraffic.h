@@ -98,33 +98,6 @@ typedef enum	/* use -fshort-enums with gcc */
     ship_kind_count
 } ship_kind_t;
 
-typedef struct  // nst0022 2.1
-{
-  ship_kind_t   kind;
-  char        * name;
-}
-  icon_library_t;
-
-static const icon_library_t default_icon_library[] =    // nst0022 2.1
-{
-  {leisure,	"Resources/plugins/SeaTraffic/icon_power.png"  },
-  {tourist,	"Resources/plugins/SeaTraffic/icon_tour.png"   },
-  {cruise,	"Resources/plugins/SeaTraffic/icon_cruise.png" },
-  {ped_sml,	"Resources/plugins/SeaTraffic/icon_ped_sml.png"},
-  {ped_med,	"Resources/plugins/SeaTraffic/icon_ped_med.png"},
-  {veh_sml,	"Resources/plugins/SeaTraffic/icon_veh_sml.png"},
-  {veh_med,	"Resources/plugins/SeaTraffic/icon_veh_med.png"},
-  {veh_big,	"Resources/plugins/SeaTraffic/icon_veh_big.png"},
-  {cargo,	  "Resources/plugins/SeaTraffic/icon_cargo.png"  },
-  {tanker,	"Resources/plugins/SeaTraffic/icon_tanker.png" },
-    /* New catalogue kinds use existing safe generic icons when no individual icon exists. */
-    {fishing, "Resources/plugins/SeaTraffic/icon_power.png"},
-    {military,"Resources/plugins/SeaTraffic/icon_power.png"},
-    {tug,     "Resources/plugins/SeaTraffic/icon_power.png"},
-    {service, "Resources/plugins/SeaTraffic/icon_power.png"},
-};
-
-
 /* Description of a kind of ship */
 typedef struct
 {

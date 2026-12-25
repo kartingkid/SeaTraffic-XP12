@@ -62,10 +62,6 @@ typedef struct st_vessel
      */
     XPLMObjectRef ripple_wake_ref[2][3];
 
-    /* Stage 54E.7g: cached individual map icon. */
-    int map_icon_available;
-    char map_icon_path[4096];
-
 } st_vessel_t;
 
 void vessels_init(const char *resource_path);
