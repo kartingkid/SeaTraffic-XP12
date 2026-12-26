@@ -1,0 +1,1 @@
+database_id,route_id,enabled,speed_knots,wake_enabled,wake_size,acceleration_mps2,deceleration_mps2,start_wait_sec,end_wait_sec,route_mode,vessel_count,spacing_m

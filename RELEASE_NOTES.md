@@ -1,32 +1,58 @@
-# SeaTraffic v3.5 — Vessel integration and visual enhancements
+# SeaTraffic — Release notes
 
-SeaTraffic for X-Plane 12 and SeaTraffic Route Studio now offer a more complete vessel import, configuration and simulation workflow.
+## v3.5.1 — Distribution and documentation maintenance
 
-## Highlights
+- The repository's **Code → Download ZIP** provides the complete current public distribution, including the Linux runtime, Route Studio with its supplied workspace, XP Ship Studio, optional Little Xpconnect and region configurations.
+- Installation and feature guides, the current manual and illustrated map key are grouped under Documentation.
+- These consolidated release notes replace separate version-specific note files in the current distribution. Historical releases, tags and original release notes remain in the [release archive](https://github.com/kartingkid/SeaTraffic-XP12/releases).
+- Separate downloads remain available for individual components.
+- No simulation or Python program changes: the accepted v3.5 plugin, Studio and converter code, vessel resources, configurations and connector binaries are retained. Program version displays therefore remain v3.5 (the connector retains its own upstream version). The distribution version is v3.5.1.
 
-- All fourteen runtime vessel categories are available throughout the Studio catalogue, import workflow and map representation, including fishing, military, tug and service/workboat.
-- Category-aware incoming and registered vessel folders, content-based duplicate checking, measured vessel dimensions, and validated shared/individual wake resources.
-- Guided import and catalogue enablement, clear vessel assignment status, and distinct vessel-only and route-only deployment workflows with validation and recovery.
-- Complete-mesh OBJ8 previews in Studio, replacing triangle subsampling for registered models.
-- A shared top-down 14-category map icon atlas, rotating with heading and remaining approximately constant in on-screen size when zooming. The manual supplement and Studio Help include an illustrated key of every symbol and its colour (X-Plane map only).
-- Updated SeaTraffic-compatible Little Xpconnect category validation (1–14).
-- Dimension- and speed-aware ripple wake duration, extended towards the stern trail. Existing bow, attached side and central stern wakes are preserved. The existing global 512-instance ripple limit remains.
-- Offline v3.5 vessel integration help and a matching downloadable User and Technical Manual supplement.
-- Optional XP Ship Studio FSX MDLX-to-OBJ8 conversion and combined-model export workflow (separate companion utility; not required to use SeaTraffic).
+## v3.5 — Vessel integration
 
-## Existing functions
+- Fourteen vessel categories, including fishing, military, tug and work vessels, available in the catalogue, route assignments and map presentation.
+- Standard colour-coded, heading-aligned category symbols on the XP12 map, approximately constant on-screen size as the map zoom changes; an illustrated symbol key in Help and the vessel integration supplement.
+- Modified Little Xpconnect supports all fourteen categories.
+- Improved import and registration, category selection, vessel name editing, full saved OBJ8 preview, enabled catalogue checks, assignment guidance and deployment workflow.
+- Individual vessel wakes and longer side ripples extending along the stern wake; existing wake, smoke and lighting resources retained.
+- Optional MIT-licensed XP Ship Studio companion source for FSX MDL to OBJ8 conversion, final OBJ8 inspection and export into the SeaTraffic workflow. Third-party FSX models and textures are not bundled.
 
-The established v3.4 collision avoidance, route scheduling, docking/terminal controls, visibility/telemetry, animated smoke and navigation/illumination features remain.
+## Earlier functionality retained
 
-## Upgrading
+### v3.4 — Collision avoidance and tracking
 
-Back up the existing plugin configuration and Studio workspace. Replace program/plugin components using the distribution instructions, not by overwriting personal route, vessel or assignment data. Use the updated Little Xpconnect distribution if viewing new boat types in Little Navmap. The existing Edition 3 manual and earlier supplements continue to apply; see the v3.5 supplement for the new workflow.
+- Vessel collision avoidance, passing on shared/opposing routes, speed management and berth occupancy.
+- Configurable local visibility and tracking coverage, with optional traffic diagnostics.
+- Studio controls and published collision-avoidance documentation.
 
-The map atlas is shared by category, not by individual ship. Existing private per-vessel preview files can remain; do not remove texture files used by OBJ models. Custom imported models must have properly licensed local geometry and textures. No private FSX collection is required.
+### v3.3.1 — Maintenance
 
-Wake reach is approximate, dependent on speed, heading changes, fade stages, and the available instance budget. Performance depends on traffic density and simulator configuration; no new personal ferry frequency or visibility setting is imposed as a public default.
+- Restored inherited Belfast route wake behaviour and retained v3.3 smoke and fleet functionality.
 
-## Optional companion downloads
+### v3.3 — Animated smoke and fleet
 
-- SeaTraffic-LittleXpconnect-v3.5 (Linux binary and source): all 14 vessel kinds.
-- XP-Ship-Studio-v3.5-Source.zip: MIT-licensed converter source, with dependencies installed separately; no vessel assets.
+- Animated funnel smoke with speed-dependent behaviour, configurable visibility and smoke quality.
+- Studio smoke editor and profiles, standard 18-vessel fleet and matching route/resource configuration.
+- Edition 3 manual and integrated searchable Help.
+
+### v3.2 — Timetables and seasonal operation
+
+- Daily departure times, days of the week and seasonal schedules alongside inherited continuous services.
+- Schedule editing and route deployment through Studio; handling of simulator time changes.
+
+### v3.1 — Vessel lighting
+
+- Vessel navigation and other lighting, lighting profiles, mirrored light placement and Studio lighting tools.
+
+### v3.0 — X-Plane 12 foundation
+
+- Linux XP12 runtime restored and developed with route configuration, vessel rendering, terminal navigation and berth positioning.
+- SeaTraffic Route Studio graphical configuration and support for Little Navmap through the modified connector.
+
+## Installation and compatibility
+
+The prebuilt runtime targets Linux x86-64, glibc 2.38 or later; Debian 13 was the tested platform. Python applications require their own documented dependencies and Tk. The full published public sample fleet and route configurations are supplied; privately imported models, textures, user workspaces and installation preferences are excluded.
+
+Back up personal configuration before upgrading. Keep the plugin binary and shared map atlas together. Install program resources without overwriting private vessel or route data. See the documentation and licensing notices supplied with the distribution.
+
+For the original detailed notes and downloads of any earlier version, use the historical release or its tag. They are retained, not duplicated in this current distribution.
