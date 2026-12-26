@@ -1,0 +1,1 @@
+Python/Tkinter, NumPy and Pillow are installed separately, under their respective licences. No third-party packages, FSX models, converted OBJ files, textures, artwork or previews are included. The MIT licence applies to the original XP Ship Studio source code.
