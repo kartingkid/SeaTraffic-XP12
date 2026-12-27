@@ -1,5 +1,7 @@
 # SeaTraffic documentation
 
+**Current optional Little Xpconnect:** [1.4.5-r1 setup guide](LITTLENAVMAP_SETUP.md) · [binary, corresponding source and checksums](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1). Tested with standard LNM/LNC 3.2.5. The previous guides and main v3.5.1 distribution remain available.
+
 All guides below relate to functionality included in the current v3.5.1 distribution. Feature supplements retain their original publication versions.
 
 - [Installation and upgrading](INSTALLATION.md)

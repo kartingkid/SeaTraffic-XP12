@@ -1,4 +1,4 @@
-# SeaTraffic v3.0 source licensing
+# SeaTraffic source licensing
 
 Original developer: Jonathan Harris (Marginal).
 Version 3.0 development contributor: kartingkid.
@@ -50,7 +50,7 @@ licensed under ODbL version 1.0.
 
 ## External projects
 
-Modified Little Xpconnect is not included.
+Little Xpconnect is a separately maintained GPL-licensed optional connector by Alexander Barthel, with aTools as its upstream dependency. The current Code ZIP includes the SeaTraffic-modified build 1.4.5-r1; the standalone main SeaTraffic runtime does not require it. [Corresponding source, connector binary, licences and checksums](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1) are published separately. The connector retains its applicable upstream copyright and licence notices.
 
 ## SeaTraffic v3.3 reviewed project artwork and smoke
 

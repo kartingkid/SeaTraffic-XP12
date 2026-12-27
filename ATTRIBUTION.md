@@ -69,8 +69,7 @@ The X-Plane SDK retains its original licence.
 OpenSceneryX, Little Navmap and Little Xpconnect
 are separate projects with their own licences.
 
-Modified Little Xpconnect binaries are not
-included in this release.
+Little Xpconnect is a separately maintained GPL-licensed optional connector by Alexander Barthel, with aTools as its upstream dependency. The current Code ZIP includes the SeaTraffic-modified build 1.4.5-r1; the standalone main SeaTraffic runtime does not require it. [Corresponding source, connector binary, licences and checksums](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1) are published separately. The connector retains its applicable upstream copyright and licence notices.
 
 X-Plane is a trademark of Laminar Research.
 No endorsement by Laminar Research is implied.

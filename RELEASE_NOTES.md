@@ -1,5 +1,9 @@
 # SeaTraffic — Release notes
 
+## Supplementary connector update — 27 December 2026
+
+[SeaTraffic Little Xpconnect 1.4.5-r1](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1) is the current optional independent Linux connector. Tested with Little Navmap and Little Navconnect 3.2.5. SeaTraffic and Route Studio remain v3.5; v3.5.1 remains the original distribution-only release. No previous release assets were changed. The current Code ZIP includes this updated connector.
+
 ## v3.5.1 — Distribution and documentation maintenance
 
 - The repository's **Code → Download ZIP** provides the complete current public distribution, including the Linux runtime, Route Studio with its supplied workspace, XP Ship Studio, optional Little Xpconnect and region configurations.

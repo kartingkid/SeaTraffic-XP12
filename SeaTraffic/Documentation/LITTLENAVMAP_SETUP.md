@@ -1,47 +1,138 @@
-# Optional Little Navmap integration — SeaTraffic v3.5
+# Optional Little Navmap integration for SeaTraffic
 
-SeaTraffic works independently of Little Navmap. The optional modified Little Xpconnect connector sends SeaTraffic vessels as BOAT contacts alongside ordinary AI traffic, without occupying TCAS aircraft slots. It is not a live AIS feed.
+## Current accepted configuration
 
-## Install and connect
+SeaTraffic and SeaTraffic Route Studio remain at **v3.5**. SeaTraffic v3.5.1 is
+a distribution-only update: it does not change either program. The optional
+connector is released and maintained independently.
 
-The documented test environment is Debian 13 x86-64, X-Plane 12, Little Navmap 3.0.18 and (when using a network relay) Little Navconnect 3.0.17. The modified connector retains its upstream identity; v3.5 is the SeaTraffic distribution version, not a new upstream Little Xpconnect version. Its Linux binary requires GLIBC symbol versions up to 2.38; other library dependencies apply.
-
-1. Close X-Plane. Back up the existing `Little Xpconnect` plugin directory outside Resources/plugins.
-2. Extract `SeaTraffic-LittleXpconnect-v3.5-Linux-x86_64.zip` and install its `Little Xpconnect` directory in X-Plane's Resources/plugins. Keep only one connector installation. Confirm the binary is at `Little Xpconnect/64/lin.xpl`.
-3. Start X-Plane with SeaTraffic v3.5 and confirm that both plugins load.
-4. Start Little Navmap and connect to X-Plane using its simulator connection dialog. Use Little Navconnect only when the connection requires a network relay.
-5. Enable fetching and displaying AI/boat traffic. Fly near an active SeaTraffic route. The updated connector accepts all fourteen vessel kinds, including fishing, military, tug and workboats.
-
-Little Navmap controls its own map symbols. The coloured top-down symbols shown in the v3.5 vessel integration supplement and Studio Help are **X-Plane map** symbols, not Little Navmap icons.
-
-## Telemetry and coverage
-
-SeaTraffic exports eight read-only float-array datarefs. All share the same active telemetry ordering:
-
-| Dataref (prefix `seatraffic/ships/`) | Meaning |
+| Component | Tested version |
 | --- | --- |
-| latitude | Latitude in degrees |
-| longitude | Longitude in degrees |
-| heading_deg | True heading in degrees |
-| speed_mps | Speed in metres per second |
-| ship_kind | Vessel kind, 1–14 |
-| runtime_id | Runtime vessel identifier |
-| length_m | Length in metres |
-| beam_m | Beam in metres |
+| X-Plane | X-Plane 12, Linux x86-64 |
+| SeaTraffic / Route Studio | v3.5 (v3.5.1 distribution) |
+| Little Navmap | 3.2.5, official unmodified application |
+| Little Navconnect | 3.2.5, official unmodified application |
+| Little Xpconnect | 1.4.5-r1, SeaTraffic-modified build |
+| aTools | v4.2.5, pinned upstream dependency |
+| Build workstation | Debian 13, Qt 6.8.2, x86-64 |
 
-The additional textual dataref `seatraffic/ships/identity` supplies tab-separated runtime ID, catalogue ID, vessel name and route name. Runtime IDs are not permanent catalogue identifiers. The configured catalogue IDs and route IDs are separate persistent identifiers.
+All 14 SeaTraffic vessel categories are supported. Direct and localhost network
+connections, user and AI aircraft, vessel movement, headings and information
+dialogues, military vessel visibility and absence of the outdated connector warning
+were runtime-tested. SeaTraffic itself does not require Little Navmap or this
+connector. Other platforms or future releases are not automatically validated.
 
-The telemetry capacity is 256 vessels. The tracking and rendering radii, availability, schedule state and map refresh affect which contacts are visible. The public runtime defaults are 75 km tracking and 20 km rendering, independently configurable. The connector validates boat data, accepts kinds 1–14 and appends valid records to ordinary AI traffic. It does not replace the aircraft feed.
+## Download
+
+- [SeaTraffic Little Xpconnect 1.4.5-r1 — Linux x86-64 ZIP](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/connector-1.4.5-r1/SeaTraffic-LittleXpconnect-1.4.5-r1-Linux-x86_64.zip)
+- [Corresponding source archive](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/connector-1.4.5-r1/SeaTraffic-LittleXpconnect-1.4.5-r1-Source.tar.gz)
+- [SHA-256 checksums](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/connector-1.4.5-r1/SHA256SUMS.txt)
+- [Connector release and release notes](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1)
+
+The current GitHub Code ZIP includes the ready-to-install connector in its
+`Little Xpconnect/` folder. The previous connector assets remain in the earlier
+SeaTraffic release pages for historical recovery; use the independent connector
+release for the current configuration. Neither standard Little Navmap nor
+standard Little Navconnect is bundled or modified.
+
+## Install or upgrade
+
+1. Install SeaTraffic normally and install the official Little Navmap 3.2.5
+   application separately. Little Navconnect is optional for network connections.
+2. Close X-Plane and the navigation applications; back up any existing
+   `Little Xpconnect` plugin directory.
+3. Extract the Linux connector ZIP. Copy the complete supplied
+   `Little Xpconnect` folder into `X-Plane 12/Resources/plugins/`.
+4. Verify the path is
+   `X-Plane 12/Resources/plugins/Little Xpconnect/64/lin.xpl`.
+   Keep exactly one installed Little Xpconnect plugin and avoid an extra nested folder.
+5. Start X-Plane and confirm SeaTraffic and Little Xpconnect 1.4.5 load normally.
+   Start Little Navmap and connect to the simulator.
+
+**Do not use Little Navmap's stock automatic Little Xpconnect installer to
+replace this modified connector.** The standard upstream connector does not
+contain SeaTraffic's custom integration. Retain the previous working plugin
+until the replacement passes the runtime checks.
+
+## Connect and verify
+
+For a same-computer direct connection, select the local X-Plane connection in
+Little Navmap's simulator connection dialogue; no Little Navconnect is required.
+The status should indicate Connected (XP).
+
+For a network connection, start X-Plane first, start Little Navconnect 3.2.5 and
+wait until its log says **Connected to simulator.** Then open Little Navmap,
+select its remote/network connection and connect to localhost (or the
+simulator computer's address for an actual remote installation).
+
+Enable the appropriate AI aircraft and ship traffic fetching/display options.
+Confirm that user aircraft, AI aircraft and moving SeaTraffic vessels are
+visible in Little Navmap, with headings and vessel information updating.
+A Connected status on its own does not prove simulator data is arriving.
+
+Little Navmap uses its standard boat symbols. SeaTraffic's shared map symbol
+atlas and heading-aware coloured icons apply to the X-Plane map; standalone
+Little Navmap permanent vessel labels are not part of this integration.
+
+## How it works
+
+SeaTraffic publishes read-only telemetry. The modified connector appends
+validated boat traffic records without occupying TCAS aircraft slots or
+changing the standard Little Navmap client. The telemetry adapter checks five
+required float-array datarefs:
+
+- `seatraffic/ships/latitude`
+- `seatraffic/ships/longitude`
+- `seatraffic/ships/heading_deg`
+- `seatraffic/ships/speed_mps`
+- `seatraffic/ships/ship_kind` (integer categories 1 through 14)
+
+Optional `length_m`, `runtime_id` and textual `identity` datarefs
+under `seatraffic/ships/` improve vessel size and identity information.
+The adapter validates finite coordinates, headings, speeds, vessel categories
+and IDs, handles up to 256 entries and resolves datarefs at the point of the
+requested traffic update. Vessel entries use the standard BOAT traffic
+category, with identity information where supplied. Older datarefs use the
+existing fallback logic. The transport module retains the accepted shared-memory
+budget and drops farthest SeaTraffic entries if needed while preserving native
+aircraft and boat records. There is no requirement to modify the LNM renderer.
 
 ## Troubleshooting
 
-- No boats: check that the SeaTraffic-enabled connector is installed rather than the unmodified upstream version; enable AI/boat traffic in the client; check route coverage, schedules and tracking range.
-- Some categories missing: update to the v3.5 connector; the former v3.1 SeaTraffic connector accepted only kinds 1–10.
-- Connection fails: confirm upstream version compatibility and inspect X-Plane Log.txt for plugin loading errors. Do not run two connector installations.
-- After a Little Navmap update, the stock installer may replace the modified connector. Back up and reinstall the compatible SeaTraffic-enabled build if needed.
+- **Ships missing, aircraft visible:** confirm the SeaTraffic-compatible
+  connector is installed, ship/AI traffic fetching and display are enabled,
+  the vessels are within configured tracking coverage, and SeaTraffic is
+  operating normally. Check X-Plane's Log.txt and Plugin Admin.
+- **Network reports Connected but no traffic:** quit Little Navmap and Little
+  Navconnect fully (File > Quit), leave X-Plane running, restart Little
+  Navconnect first and wait for its simulator connection. Then reconnect
+  Little Navmap. Verify actual aircraft and vessels.
+- **Outdated connector warning:** check the installed version in Plugin
+  Admin. Do not overwrite the custom connector with the automatic stock
+  installer. Use the compatible SeaTraffic release and retest.
+- **Connection or stability failure:** close the applications, restore the
+  previously working connector backup and review the log. Do not change
+  SeaTraffic's plugin, vessel definitions or Studio workspace to fix a
+  connector-version problem.
 
-## Source and attribution
+## Source and future compatibility
 
-The corresponding modified source and build notes are provided in `SeaTraffic-LittleXpconnect-v3.5-Source.tar.gz`. Follow its BUILD-SEATRAFFIC.md and upstream BUILD.txt for its dependency/build procedure (Qt 6 / qmake6 was used in the tested configuration). The optional connector remains subject to its upstream GNU GPL v3-or-later licence and the included dependency notices. Little Navmap and Little Xpconnect are by Alexander Barthel and contributors.
+This is an unofficial SeaTraffic-modified build of Alexander Barthel's
+[Little Xpconnect](https://github.com/albar965/littlexpconnect), using
+[aTools](https://github.com/albar965/atools). The upstream base is
+Little Xpconnect v1.4.5 (commit ebf55e953f25198e5830513f872bd55f778be42d)
+and aTools v4.2.5 (commit 2e9a9f10951b6e2026c0ea3627e9a49aa08f54bf).
+The corresponding source archive preserves the licences, provenance, overlay
+and isolated Qt 6 / C++20 build recipe; an authorised X-Plane SDK is required.
+It compiled independently on Debian 13.
 
-See [Little Navmap upstream documentation](https://www.littlenavmap.org/manuals/littlenavmap/release/latest/en/XPCONNECT.html) for connection options, and the SeaTraffic v3.5 vessel integration supplement for the XP12 map key.
+SeaTraffic-specific code is modularised in `seatrafficadapter.cpp`,
+`seatraffictransport.cpp` and `seatraffictransport.h`, plus a small set of
+guarded upstream integration hooks. Future connector upgrades follow an
+isolated source comparison, build, runtime acceptance and rollback procedure.
+A Little Navmap-only update does not automatically require rebuilding the
+connector: check compatibility and retest the accepted connector first.
+
+The private release maintenance toolkit and working baseline are development
+records; the public corresponding source archive and published checksums are
+the reproducible distribution references.
