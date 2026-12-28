@@ -2,56 +2,73 @@
 
 ## Original project
 
-SeaTraffic was originally developed by Jonathan Harris
-(Marginal), copyright 2012–2015.
+SeaTraffic was originally developed by Jonathan Harris (Marginal),
+copyright 2012–2015.
 
 Original project:
 https://github.com/Marginal/SeaTraffic
 
-SeaTraffic v3.0 is a community-maintained continuation.
+SeaTraffic v3.x is a community-maintained continuation of the
+original project.
 
-Version 3.0 development contributor: kartingkid.
+Development contributor: kartingkid.
 
-Original copyright notices and contributor credits
-are retained.
+Original copyright notices, contributor credits and applicable
+licence notices are retained.
 
-## Software
+## Software licensing
 
-SeaTraffic and SeaTraffic Studio are distributed
-under the GNU Lesser General Public License
-version 2.1, subject to applicable original
-source notices.
+SeaTraffic and SeaTraffic Studio are distributed under the
+GNU Lesser General Public License version 2.1, subject to
+applicable original source notices.
 
-## Original v3.0 artwork
+See LICENSE.md and LICENSING.md.
 
-The original custom vessel fleet, generic wake
-resources and category icons identified in
-FINAL-ARTWORK-LICENCES.csv are distributed under
-Creative Commons Attribution-ShareAlike 4.0
-International.
+The software licence does not automatically apply to artwork,
+route databases or independently licensed third-party software.
 
-Attribution: SeaTraffic v3.0 contributors.
+## Original project artwork
+
+Original custom vessel models and textures were developed from
+scratch by the project maintainer.
+
+Project-created vessel artwork, generic wake resources, category
+icons and smoke assets identified in
+Licences/FINAL-ARTWORK-LICENCES.csv as CC BY-SA 4.0 are distributed
+under the Creative Commons Attribution-ShareAlike 4.0 International
+licence.
 
 https://creativecommons.org/licenses/by-sa/4.0/
 
-This licence does not grant rights to third-party
-trademarks or separately protected material.
+Attribution: SeaTraffic project contributors.
+
+The asset-specific licence inventory records the applicable
+licensing and provenance information.
+
+Generic and unbranded vessel liveries have been prepared for
+public distribution.
+
+The artwork licence does not grant rights to third-party
+trademarks, external models or separately protected material.
+
+Assets with uncertain provenance must not be treated as cleared
+for redistribution solely because they are included in a working
+installation.
 
 ## Inherited artwork
 
-Original SeaTraffic artwork retains its original
-attribution and applicable licensing terms.
+Original SeaTraffic artwork retains its original attribution
+and applicable licensing terms.
 
-The original SeaTraffic documentation identifies
-the kit as licensed under GNU LGPL version 2.1.
+The original SeaTraffic documentation identifies the kit as
+licensed under GNU LGPL version 2.1.
 
-Medium vehicle ferry courtesy of Roy Leonard.
+Medium vehicle ferry artwork courtesy of Roy Leonard.
 
-Inherited artwork is not relicensed under
-CC BY-SA 4.0.
+Inherited artwork is not relicensed under CC BY-SA 4.0.
 
-See Licences/UPSTREAM-ARTWORK.md and the artwork
-licence inventory for additional information.
+See Licences/UPSTREAM-ARTWORK.md and the asset-specific licence
+inventory for further information.
 
 ## Route data
 
@@ -59,21 +76,73 @@ Map data copyright OpenStreetMap contributors.
 
 https://www.openstreetmap.org/copyright
 
-Distributed OpenStreetMap-derived route databases
-are licensed under ODbL version 1.0.
+The original route database identifies an OpenStreetMap export
+dated 22 December 2015.
+
+Distributed OpenStreetMap-derived route databases are licensed
+under the Open Database License (ODbL) version 1.0.
+
+Original route attribution and applicable database licence
+notices must be retained.
+
+See SeaTraffic/Licences/ROUTE-DATA-LICENCE.md.
 
 ## External projects
 
 The X-Plane SDK retains its original licence.
 
-OpenSceneryX, Little Navmap and Little Xpconnect
-are separate projects with their own licences.
+OpenSceneryX, Little Navmap and Little Xpconnect are separate
+projects with their own licensing terms.
 
-Little Xpconnect is a separately maintained GPL-licensed optional connector by Alexander Barthel, with aTools as its upstream dependency. The current Code ZIP includes the SeaTraffic-modified build 1.4.5-r1; the standalone main SeaTraffic runtime does not require it. [Corresponding source, connector binary, licences and checksums](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1) are published separately. The connector retains its applicable upstream copyright and licence notices.
+Externally referenced models remain subject to their respective
+licences.
 
 X-Plane is a trademark of Laminar Research.
+
 No endorsement by Laminar Research is implied.
 
-## v3.3 project artwork and smoke
+## Optional Little Xpconnect integration
 
-New and revised project artwork and smoke assets reviewed for v3.3 are licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Attribution: SeaTraffic project contributors. See Licences/FINAL-ARTWORK-LICENCES.csv for the asset-specific licence and provenance record. Existing upstream and third-party terms and notices remain unchanged.
+Little Xpconnect is a separately maintained optional connector
+by Alexander Barthel, licensed under GNU GPL version 3 or later,
+with aTools as its upstream dependency.
+
+The SeaTraffic-modified Little Xpconnect build 1.4.5-r1 is
+available as an optional supplementary distribution.
+
+The standalone SeaTraffic runtime does not require Little
+Xpconnect.
+
+Corresponding source, connector binary, licence notices and
+checksums are available at:
+
+https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1
+
+The connector and aTools retain their applicable upstream
+copyright and licensing notices.
+
+The SeaTraffic licence does not replace those terms.
+
+## Customised vessel assets
+
+Vessels imported or customised by individual users through
+SeaTraffic Studio or XP Ship Studio remain subject to their
+respective artwork and third-party licensing terms.
+
+User-imported vessels and personalised runtime configurations
+are not automatically included in the standalone SeaTraffic
+distribution.
+
+## Licence records
+
+Additional licensing information is maintained in:
+
+- LICENSE.md
+- LICENSING.md
+- THIRD_PARTY_NOTICES.md
+- Licences/
+- SeaTraffic/Licences/
+- Little Xpconnect/
+
+Refer to the asset-specific licence inventory and original
+copyright notices for the applicable terms.

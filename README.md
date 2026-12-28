@@ -1,140 +1,304 @@
 # SeaTraffic for X-Plane 12 — Linux
 
-Add moving ships, ferries and other maritime traffic to X-Plane 12 on predefined routes.
+Animated ships, ferries and other marine traffic for X-Plane 12.
 
-## Download SeaTraffic v3.5.1
+SeaTraffic is a community-maintained continuation of
+[Jonathan Harris (Marginal)'s original SeaTraffic](https://github.com/Marginal/SeaTraffic).
 
-**v3.5.1 is a distribution-only update.** The accepted SeaTraffic and Route Studio programs remain at v3.5; their functionality is unchanged.
+It displays vessels following predefined routes and is not a live
+AIS tracking service.
 
-**New to SeaTraffic? You only need the Linux plugin download to get started.** Studio, Little Xpconnect and XP Ship Studio are optional.
+## Current version
 
-### [Download SeaTraffic v3.5.1 for Linux (x86-64)](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/SeaTraffic-v3.5.1-Linux-x86_64.zip)
+**SeaTraffic v3.5 is the accepted runtime version.**
 
-This is the ready-to-install plugin, including the compiled binary, sample vessel models, routes, textures, wakes and map icons. No Python or compilation is needed for the plugin.
+**v3.5.1 is a distribution-only update.** The accepted SeaTraffic
+and Route Studio programs remain at v3.5; their functionality
+is unchanged.
 
-**For the complete current distribution, select the green Code → Download ZIP button.** The ZIP contains the ready-to-install Linux plugin, optional companion applications, public sample resources, documentation and developer source. It does not include earlier release packages. Use the individual download links if you only need one component.
+The independently maintained optional Little Xpconnect connector
+is at version 1.4.5-r1.
 
-The original main application packages remain in the **Assets** section of the [v3.5.1 release page](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/v3.5.1). The current optional connector has its own [independent release page](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1). Expand the assets list if necessary. The direct links below take you to the appropriate current file.
+## Download SeaTraffic
 
-## Updated optional Little Xpconnect — 1.4.5-r1
+### [Download SeaTraffic v3.5.1 for Linux (x86-64)][plugin]
 
-**Using Little Navmap?** [Download the current SeaTraffic-compatible Linux connector](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/connector-1.4.5-r1/SeaTraffic-LittleXpconnect-1.4.5-r1-Linux-x86_64.zip). Tested with standard Little Navmap and Little Navconnect 3.2.5, including all 14 vessel categories. See [the separate connector release](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1) for corresponding source and checksums. This update does not change SeaTraffic v3.5, Route Studio v3.5 or the original v3.5.1 distribution assets. The current Code ZIP and [Little Xpconnect folder](Little%20Xpconnect/) contain the updated connector.
+This is the complete, ready-to-install standalone plugin.
 
-## Which downloads do I need?
+It includes the compiled runtime, supplied legacy/default vessel
+assets, route configuration, textures, wakes, smoke effects,
+map icons and runtime documentation.
 
-| Application or package | What it does | When to download |
-| --- | --- | --- |
-| [SeaTraffic v3.5.1 — Linux plugin](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/SeaTraffic-v3.5.1-Linux-x86_64.zip) | Displays and operates vessels in X-Plane 12 | **Required** for SeaTraffic in X-Plane |
-| [SeaTraffic Route Studio v3.5 (v3.5.1 distribution)](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/SeaTraffic-Studio-v3.5.1.zip) | Configures routes, vessels, schedules, lighting, wakes and deployment | Optional — for customising SeaTraffic |
-| [SeaTraffic Little Xpconnect 1.4.5-r1 — Linux](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/connector-1.4.5-r1/SeaTraffic-LittleXpconnect-1.4.5-r1-Linux-x86_64.zip) | Displays SeaTraffic vessels in Little Navmap (all 14 types) | Optional — if you use Little Navmap |
-| [XP Ship Studio — converter source](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/XP-Ship-Studio-v3.5-Source.zip) | Converts supported static FSX MDLX ships into X-Plane OBJ8 for import into Route Studio | Optional — only if you want to convert vessels |
-| [Regions package v3.3.1](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/SeaTraffic-Regions-v3.3.1.zip) | Alternative matching regional configuration sets | Optional — the runtime already includes a default route configuration |
+Studio, Python, Little Navmap and compilers are not required.
 
-Download ZIP files individually, or extract the complete Code ZIP. Each application is in its own folder. Studio and XP Ship Studio are standalone Python applications, **not** X-Plane plugins.
+## Installation options
+
+### Standard installation
+
+Install SeaTraffic only to experience animated marine traffic
+using the supplied vessels and route configuration.
+
+No additional applications are necessary.
+
+### Customised installation
+
+The optional companion applications allow users to configure
+their own vessels, routes, schedules and visual effects.
+
+Each customised installation can have different vessel assets,
+route assignments and runtime settings.
+
+- **SeaTraffic delivers:** operates vessels in X-Plane.
+- **SeaTraffic Studio configures:** manages vessels and routes.
+- **XP Ship Studio prepares:** converts supported vessel models.
+- **Little Xpconnect connects:** supplies vessel information to
+  Little Navmap.
+
+## Available downloads
+
+| Package | Purpose |
+| --- | --- |
+| [SeaTraffic v3.5.1 — Linux plugin][plugin] | Required standalone runtime |
+| [SeaTraffic Route Studio v3.5][studio] | Optional vessel and route configuration |
+| [XP Ship Studio — converter source][converter] | Optional vessel conversion |
+| [Little Xpconnect 1.4.5-r1][connector] | Optional Little Navmap integration |
+| [SeaTraffic Regions v3.3.1][regions] | Optional regional configurations |
+| [Complete documentation][documentation] | User and technical guides |
+
+Individual packages are available from the
+[v3.5.1 release page][release].
+
+The optional connector has its own
+[independent release page][connector-release].
+
+The repository Code ZIP also contains the current public
+distribution, including its companion application folders.
+
+For a standard installation, only the Linux plugin ZIP is needed.
 
 ## Quick installation
 
-1. Close X-Plane. For an upgrade, back up your existing plugin and Studio workspace; read the [upgrade instructions](Documentation/INSTALLATION.md) before replacing anything.
-2. Extract the Linux plugin ZIP or the complete repository Code ZIP.
-3. Copy the complete extracted `SeaTraffic` folder into `X-Plane 12/Resources/plugins/`.
-4. Check the following path exists (avoid an extra nested SeaTraffic folder):
+1. Close X-Plane.
+2. Download and extract the Linux plugin ZIP.
+3. Copy the complete extracted SeaTraffic folder into:
+
+   X-Plane 12/Resources/plugins/
+
+4. Check that the installation has the following structure:
 
    ```text
    X-Plane 12/
    └── Resources/
        └── plugins/
            └── SeaTraffic/
-               ├── 64/lin.xpl
+               ├── 64/
+               │   └── lin.xpl
                ├── ships/
+               ├── smoke/
                ├── map_icons/
-               └── routes.txt
+               ├── Documentation/
+               ├── routes.txt
+               ├── ships.csv
+               └── visibility.conf
    ```
 
-5. Start X-Plane near a covered route and check Plugins → SeaTraffic.
+5. Start X-Plane near a covered route.
+6. Check Plugins → SeaTraffic.
 
-Keep the supplied models, textures, wakes and map atlas in their original locations. If upgrading an existing personalised installation, do not overwrite your private route, vessel, assignment or other configuration files with the sample data.
+Keep all supplied models, textures, wakes, smoke assets and map
+icons in their original locations.
 
-The supplied binary was tested on Debian 13 x86-64, X-Plane 12, AMD/Vulkan. It requires glibc 2.38 or newer and the applicable OpenGL runtime libraries. Windows, macOS, X-Plane 11 and other Linux configurations are not validated by this release.
+See the [detailed installation guide](Documentation/INSTALLATION.md).
 
-## Repository layout — where are the program files?
+## Upgrading an existing installation
 
-The **Code** page contains the complete current distribution, organised into application folders, documentation and developer source. The individual download links above provide the accepted components separately, including the independently updated connector. The original v3.5.1 release assets and release history are unchanged.
+Back up your existing SeaTraffic plugin and any personal Studio
+workspace before upgrading.
+
+Do not overwrite your customised vessel catalogue, routes,
+assignments, settings or imported vessel assets with the default
+distribution files.
+
+The supplied legacy vessel assets are retained for standalone
+operation and backward compatibility.
+
+Studio-managed vessels use the following directory structure:
+
+    SeaTraffic/ships/<category>/<vessel ID>/
+
+Personal vessel imports and customised runtime configurations
+are not required by the standalone distribution.
+
+## Main features
+
+- Support for 14 vessel categories.
+- Smooth acceleration, deceleration and rounded intermediate turns.
+- Ferry docking, terminal dwell and alignment.
+- Configurable vessel lighting, wakes and animated funnel smoke.
+- Daily, weekly and seasonal scheduling.
+- Vessel collision avoidance, passing and berth management.
+- Persistent route and vessel catalogue identifiers.
+- Configurable visibility and tracking ranges.
+- Shared heading-aware X-Plane map icons.
+- Resume movement following plugin disable/enable.
+- Optional Studio vessel registration, assignment and deployment.
+- Optional Little Navmap vessel integration.
+
+## Optional SeaTraffic Studio
+
+SeaTraffic Studio is a separate Python application used to
+configure vessels, routes, schedules, lighting, wakes, smoke
+and deployment.
+
+It is not an X-Plane plugin.
+
+Use the [Studio download][studio] or the Studio folder in the
+current repository distribution.
+
+See [Studio instructions](Studio/README.md).
+
+## Optional XP Ship Studio
+
+XP Ship Studio converts supported static FSX MDLX vessel models
+into X-Plane OBJ8 assets for import into SeaTraffic Studio.
+
+It is not required when importing an existing compatible OBJ8
+vessel.
+
+Use the [converter download][converter].
+
+See the
+[companion guide](Documentation/XP-Ship-Studio-Companion-Guide.md).
+
+Only use assets that you have the right to convert and distribute.
+
+## Optional Little Navmap integration
+
+The SeaTraffic-compatible Little Xpconnect connector is maintained
+independently from the SeaTraffic runtime.
+
+The accepted version is **1.4.5-r1**, tested with standard Little
+Navmap and Little Navconnect 3.2.5, including all 14 vessel
+categories.
+
+[Download SeaTraffic Little Xpconnect 1.4.5-r1][connector].
+
+See the
+[Little Navmap setup guide](Documentation/LITTLENAVMAP_SETUP.md).
+
+The current repository includes the updated optional connector.
+The original v3.5.1 release assets remain unchanged.
+
+Do not replace the SeaTraffic-compatible connector with the
+standard unmodified connector if SeaTraffic vessel display is
+required.
+
+## Compatibility
+
+The Linux runtime has been tested on:
+
+- Debian 13 x86-64.
+- X-Plane 12.
+- AMD graphics with Vulkan.
+
+The supplied binary requires glibc 2.38 or later and the
+applicable OpenGL runtime libraries, including libGL.so.1.
+
+Other Linux configurations, Windows, macOS and X-Plane 11
+have not been validated by this release.
+
+Meeting the minimum library requirements does not guarantee
+compatibility.
+
+## Repository structure
 
 ```text
 SeaTraffic-XP12/
-├── SeaTraffic/                  Ready-to-install Linux plugin
-│   ├── 64/lin.xpl               Compiled runtime
-│   ├── ships/                   Supplied vessel assets
-│   ├── map_icons/               Shared map symbol atlas
-│   └── Documentation/           Plugin guides supplied with the runtime
-├── Studio/                      SeaTraffic Route Studio
-│   ├── seatraffic_gui.py         Start Route Studio
-│   ├── requirements.txt
-│   ├── workspace/               Supplied public working data
-│   ├── regions/                 Regional configuration
-│   └── README.md
-├── XP-Ship-Studio/               Optional FSX-to-OBJ8 converter source
-│   ├── xp_ship_studio.py         Start XP Ship Studio
-│   ├── seatraffic_export.py      Combined OBJ8 export
-│   ├── requirements.txt
-│   ├── README.md
-│   ├── LICENSE.txt
-│   └── THIRD-PARTY-NOTICES.txt
-├── Little Xpconnect/            Optional current Linux connector 1.4.5-r1
-├── SeaTraffic-Regions/          Regional configuration sets
-├── Documentation/               Manuals, guides and map symbol key
-├── src/                         SeaTraffic plugin C source
-├── SDK/                         X-Plane SDK headers and supporting files
-├── Artwork/                     Published editable artwork
-├── tools/                       Developer utilities
-├── Licences/                    Distribution licensing references
-├── Legacy/                      Inherited upstream material
-├── Makefile                     Linux plugin build configuration
-├── buildroutes.py               Route-building utility
-├── RELEASE_NOTES.md             Current release and consolidated history
-├── LICENSE.md                   Software licence
-├── LICENSING.md                 Licensing information
-├── ATTRIBUTION.md               Acknowledgements
-├── THIRD_PARTY_NOTICES.md        Third-party notices
-└── README.md                    This page
+├── SeaTraffic/          Standalone installable plugin
+├── Documentation/       Complete project documentation
+├── src/                 SeaTraffic C source
+├── SDK/                 X-Plane SDK
+├── Artwork/             Editable published artwork
+├── tools/               Development utilities
+├── Licences/            Licensing and provenance records
+├── Legacy/              Inherited upstream material
+├── Little Xpconnect/    Optional connector
+├── SeaTraffic-Regions/  Regional configurations
+├── Studio/              Optional Route Studio
+├── XP-Ship-Studio/      Optional vessel converter
+├── Makefile
+├── buildroutes.py
+├── RELEASE_NOTES.md
+├── LICENSE.md
+├── LICENSING.md
+├── ATTRIBUTION.md
+├── THIRD_PARTY_NOTICES.md
+└── README.md
 ```
 
-- [Browse SeaTraffic runtime resources](SeaTraffic/) · [Plugin source](src/)
-- [Browse Route Studio source](Studio/) · [Studio instructions](Studio/README.md)
-- [Browse XP Ship Studio source](XP-Ship-Studio/) · [Converter instructions](XP-Ship-Studio/README.md)
+The SeaTraffic folder contains the files required for standalone
+operation. Its Documentation folder contains plugin-specific
+documentation.
 
-The repository includes the compiled Linux runtime and the complete public Route Studio workspace. The converter folder contains the same six source-package files as the optional v3.5 converter ZIP; no FSX models, converted vessels or textures are included.
-
-## Optional applications
-
-**Route Studio:** extract its own ZIP or use the `Studio/` folder in the complete Code ZIP, follow [Studio instructions](Studio/README.md), run the requirements installation in your chosen Python environment, and start `seatraffic_gui.py`. Use Studio to register, configure, assign and deploy your vessels and routes.
-
-**XP Ship Studio:** extract the converter ZIP or use the `XP-Ship-Studio/` folder in the complete Code ZIP, keep both Python modules together, install the listed dependencies in a Python environment with Tkinter, and start `xp_ship_studio.py`. The converter supports selected static FSX MDLX models. Only use assets you have the right to convert and redistribute. Import compatible existing OBJ8 models directly into Route Studio without the converter. See the [companion guide](Documentation/XP-Ship-Studio-Companion-Guide.md).
-
-**Little Navmap:** use the [SeaTraffic Little Xpconnect 1.4.5-r1 connector](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1) with official Little Navmap and Little Navconnect 3.2.5. It is maintained independently: SeaTraffic and Route Studio do not need to change when the connector is updated. Follow [Little Navmap setup](Documentation/LITTLENAVMAP_SETUP.md). The XP12 map icon colours are specific to the X-Plane map; Little Navmap uses its own boat symbols.
+The main Documentation folder contains the broader user,
+technical, developer and companion application documentation.
 
 ## Manuals and help
 
-[Browse all documentation](Documentation/README.md) or [download the complete documentation ZIP](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/SeaTraffic-v3.5.1-Documentation.zip).
+[Browse all documentation](Documentation/README.md).
 
-| Guide | Open PDF |
+| Guide | Document |
 | --- | --- |
+| Installation | [Installation guide](Documentation/INSTALLATION.md) |
+| User guide | [User guide](Documentation/USER_GUIDE.md) |
 | User and technical manual | [Edition 3 PDF](Documentation/SeaTraffic-User-and-Technical-Manual-Edition-3.pdf) |
-| Vessel integration and XP12 map symbol key | [v3.5 supplement PDF](Documentation/SeaTraffic-v3.5-Vessel-Integration-Supplement.pdf) |
-| Collision avoidance, passing and berths | [v3.4 supplement PDF](Documentation/SeaTraffic-v3.4-Collision-Avoidance-Supplement.pdf) |
-| Animated smoke and fleet | [v3.3 supplement PDF](Documentation/SeaTraffic-v3.3-Smoke-and-Fleet-Supplement.pdf) |
-| Scheduling | [v3.2 supplement PDF](Documentation/SeaTraffic-v3.2-Scheduling-Supplement.pdf) |
+| Vessel integration | [v3.5 supplement](Documentation/SeaTraffic-v3.5-Vessel-Integration-Supplement.pdf) |
+| Map symbols | [Illustrated symbol key](Documentation/SeaTraffic-v3.5-Map-Symbols.png) |
+| Collision avoidance | [v3.4 supplement](Documentation/SeaTraffic-v3.4-Collision-Avoidance-Supplement.pdf) |
+| Smoke and fleet | [v3.3 supplement](Documentation/SeaTraffic-v3.3-Smoke-and-Fleet-Supplement.pdf) |
+| Scheduling | [v3.2 supplement](Documentation/SeaTraffic-v3.2-Scheduling-Supplement.pdf) |
 
-[Installation](Documentation/INSTALLATION.md) · [User guide](Documentation/USER_GUIDE.md) · [Illustrated X-Plane map symbol key](Documentation/SeaTraffic-v3.5-Map-Symbols.png) · [Release notes — current and consolidated history](RELEASE_NOTES.md)
+Existing supplements remain applicable where their information
+has not been incorporated into a newer manual.
 
-## For developers and release verification
+## Source code and release verification
 
-- [SeaTraffic v3.5.1 plugin source archive](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/SeaTraffic-v3.5.1-Source.tar.gz)
-- [SeaTraffic Little Xpconnect 1.4.5-r1 corresponding source archive](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/connector-1.4.5-r1/SeaTraffic-LittleXpconnect-1.4.5-r1-Source.tar.gz)
-- [Connector release checksums](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/connector-1.4.5-r1/SHA256SUMS.txt)
-- The Studio and XP Ship Studio downloads above contain their Python source.
-- [SHA256SUMS — original v3.5.1 release download checksums](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/SHA256SUMS)
+- [SeaTraffic plugin source archive][source]
+- [Linux build instructions](Documentation/BUILD_LINUX.md)
+- [SeaTraffic release checksums][checksums]
+- [Little Xpconnect corresponding source][connector-source]
+- [Little Xpconnect checksums][connector-checksums]
+- [Release notes and history](RELEASE_NOTES.md)
+- [All previous releases][all-releases]
 
-Build instructions: [BUILD_LINUX.md](Documentation/BUILD_LINUX.md). Use the versioned release archives for the exact published distribution. Earlier versions remain available under [Releases](https://github.com/kartingkid/SeaTraffic-XP12/releases); you do not need them to install the current version.
+Use the versioned release archives when an exact published
+production distribution is required.
 
-SeaTraffic is a community-maintained continuation of [Jonathan Harris (Marginal)'s SeaTraffic](https://github.com/Marginal/SeaTraffic). It is not a live AIS service. See [attribution](ATTRIBUTION.md), [licensing](LICENSING.md), [licence](LICENSE.md) and [third-party notices](THIRD_PARTY_NOTICES.md). The separate XP Ship Studio converter is distributed under its included MIT licence.
+## Licensing and attribution
+
+See the following documents:
+
+- [Software licence](LICENSE.md)
+- [Licensing information](LICENSING.md)
+- [Attribution](ATTRIBUTION.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+Personal imported vessel assets remain subject to their
+respective licensing terms.
+
+No endorsement by Laminar Research or the original developers
+is implied.
+
+[plugin]: https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/SeaTraffic-v3.5.1-Linux-x86_64.zip
+[studio]: https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/SeaTraffic-Studio-v3.5.1.zip
+[converter]: https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/XP-Ship-Studio-v3.5-Source.zip
+[regions]: https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/SeaTraffic-Regions-v3.3.1.zip
+[documentation]: https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/SeaTraffic-v3.5.1-Documentation.zip
+[release]: https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/v3.5.1
+[source]: https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/SeaTraffic-v3.5.1-Source.tar.gz
+[checksums]: https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/SHA256SUMS
+[connector]: https://github.com/kartingkid/SeaTraffic-XP12/releases/download/connector-1.4.5-r1/SeaTraffic-LittleXpconnect-1.4.5-r1-Linux-x86_64.zip
+[connector-release]: https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1
+[connector-source]: https://github.com/kartingkid/SeaTraffic-XP12/releases/download/connector-1.4.5-r1/SeaTraffic-LittleXpconnect-1.4.5-r1-Source.tar.gz
+[connector-checksums]: https://github.com/kartingkid/SeaTraffic-XP12/releases/download/connector-1.4.5-r1/SHA256SUMS.txt
+[all-releases]: https://github.com/kartingkid/SeaTraffic-XP12/releases

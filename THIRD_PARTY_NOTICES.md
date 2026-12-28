@@ -1,21 +1,80 @@
 # Third-party notices
 
-Original SeaTraffic:
-Jonathan Harris (Marginal), 2012–2015.
+## Original SeaTraffic
 
-Medium vehicle ferry courtesy of Roy Leonard.
+Original SeaTraffic was developed by Jonathan Harris (Marginal),
+copyright 2012–2015.
 
-Inherited artwork retains original attribution
-and applicable upstream licensing terms.
+Medium vehicle ferry artwork courtesy of Roy Leonard.
 
-The X-Plane SDK retains its original licence.
+Original source copyright notices, artwork attribution and
+applicable upstream licensing terms are retained.
 
-OpenSceneryX remains a separate external
-dependency under its own licensing terms.
+## Artwork
 
-Little Xpconnect is a separately maintained GPL-licensed optional connector by Alexander Barthel, with aTools as its upstream dependency. The current Code ZIP includes the SeaTraffic-modified build 1.4.5-r1; the standalone main SeaTraffic runtime does not require it. [Corresponding source, connector binary, licences and checksums](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1) are published separately. The connector retains its applicable upstream copyright and licence notices.
+Original project artwork identified in
+Licences/FINAL-ARTWORK-LICENCES.csv as CC BY-SA 4.0 is distributed
+under the Creative Commons Attribution-ShareAlike 4.0 International
+licence, subject to third-party rights.
 
-OpenStreetMap-derived databases are distributed
-separately under ODbL 1.0.
+Inherited artwork retains its original licensing terms.
 
-See ATTRIBUTION.md and LICENSING.md.
+No blanket permission is asserted for external artwork,
+third-party branding or assets of uncertain provenance.
+
+## X-Plane SDK
+
+The X-Plane SDK retains its original licence and copyright notices.
+
+See SDK/license.txt.
+
+X-Plane is a trademark of Laminar Research.
+
+No endorsement by Laminar Research is implied.
+
+## OpenSceneryX
+
+OpenSceneryX is a separate external project. Referenced assets
+remain subject to their own applicable licensing terms.
+
+## OpenStreetMap
+
+Map data copyright OpenStreetMap contributors.
+
+https://www.openstreetmap.org/copyright
+
+Distributed OpenStreetMap-derived route databases are licensed
+under the Open Database License (ODbL) version 1.0.
+
+See SeaTraffic/Licences/ROUTE-DATA-LICENCE.md.
+
+## Optional Little Xpconnect
+
+Little Xpconnect is a separately maintained GPL-licensed connector
+by Alexander Barthel, with aTools as its upstream dependency.
+
+The current SeaTraffic-modified connector is version 1.4.5-r1.
+It is optional and is not required by the standalone SeaTraffic
+plugin.
+
+Corresponding source, connector binary, licences, build
+instructions and checksums are available at:
+
+https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1
+
+The connector and aTools retain their applicable upstream
+copyright and licensing notices.
+
+Future connector releases must retain the applicable notices
+and provide the required corresponding source.
+
+## Further information
+
+See:
+
+- ATTRIBUTION.md
+- LICENSING.md
+- LICENSE.md
+- Licences/
+- SeaTraffic/Licences/
+- Little Xpconnect/
