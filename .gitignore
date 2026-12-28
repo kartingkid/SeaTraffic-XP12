@@ -1,27 +1,63 @@
-*.bak
-*.zip
+# ======================================================
+# SeaTraffic XP12 - Repository exclusions
+# ======================================================
 
+# Temporary files and backups
+*.bak
+*.backup-*
+*.tmp
+*.swp
+*~
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Blender recovery files
 *.blend1
 *.blend2
 *.blend3
 
-.DS_Store
-Thumbs.db
-
-# SeaTraffic v3.0 generated files
+# Build artifacts
 /build/
-/SeaTraffic/64/*.xpl
 *.o
-*.so
+
+# Runtime plugin binaries:
+# Track the accepted distributable Linux binary only
+/SeaTraffic/64/*.xpl
+!/SeaTraffic/64/lin.xpl
+
+# Python development files
 __pycache__/
 *.py[cod]
 .venv/
 venv/
+.pytest_cache/
 .env
 .env.*
+!.env.example
+
+# Local development and release preparation
+/archive/
+/backups/
+/release_preparation/
+/development_packages/
+
+# Generated distribution archives
+*.zip
+*.tar.gz
+*.tar.xz
+
+# Simulator-generated personal preferences
+/SeaTraffic/prefs
+
+# Studio-managed custom vessel directories
+# Default flat legacy vessel assets remain tracked
+/SeaTraffic/ships/*/
+
+# Studio local data - transitional rules until separated
 /Studio/workspace/
 /Studio/backups/
 /Studio/osm_cache/
 /Studio/.venv/
-/release_preparation/
-/archive/
