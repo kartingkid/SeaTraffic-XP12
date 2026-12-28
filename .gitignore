@@ -49,6 +49,9 @@ venv/
 *.tar.gz
 *.tar.xz
 
+# Generated route-building output
+/routes.txt
+
 # Simulator-generated personal preferences
 /SeaTraffic/prefs
 
