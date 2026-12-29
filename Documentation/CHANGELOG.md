@@ -6,6 +6,13 @@ community-maintained SeaTraffic project for X-Plane 12.
 SeaTraffic is a continuation of the original project developed
 by Jonathan Harris (Marginal).
 
+## Repository separation — 29 December 2026
+
+- SeaTraffic Studio and XP Ship Studio now use their independent public repositories.
+- The SeaTraffic repository contains the runtime, its source, concise runtime guides and development documentation.
+- Optional Little Xpconnect and region packages remain separate installation choices.
+- No runtime binary, simulation behaviour or previously published release assets changed.
+
 ## v3.5.1 — Distribution maintenance
 
 - Reorganised the public repository and documentation.

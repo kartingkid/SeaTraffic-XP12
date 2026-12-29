@@ -1,12 +1,16 @@
 # SeaTraffic — Release notes
 
+## Repository separation — 29 December 2026
+
+The current master branch is maintained as the standalone SeaTraffic runtime and source project. [SeaTraffic Studio](https://github.com/kartingkid/SeaTraffic-Studio) and [XP Ship Studio](https://github.com/kartingkid/XP-Ship-Studio) are maintained in independent repositories. The bundled Python directories and duplicate detailed companion manuals are retired from current master; the companion manuals and configuration guidance are maintained with those projects. The plugin executable, runtime configuration and assets are unchanged. The repository includes the standalone runtime and its concise documentation, optional connector and regional resources. No previous release tags or assets have been replaced, and the published v3.5.1 release is still the original distribution-only release.
+
 ## Supplementary connector update — 27 December 2026
 
 [SeaTraffic Little Xpconnect 1.4.5-r1](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1) is the current optional independent Linux connector. Tested with Little Navmap and Little Navconnect 3.2.5. SeaTraffic and Route Studio remain v3.5; v3.5.1 remains the original distribution-only release. No previous release assets were changed. The current Code ZIP includes this updated connector.
 
 ## v3.5.1 — Distribution and documentation maintenance
 
-- The repository's **Code → Download ZIP** provides the complete current public distribution, including the Linux runtime, Route Studio with its supplied workspace, XP Ship Studio, optional Little Xpconnect and region configurations.
+- At the time of v3.5.1, the repository Code ZIP included the Linux runtime, Route Studio with its supplied workspace, XP Ship Studio, optional Little Xpconnect and region configurations. This historical combined distribution remains available from the v3.5.1 release; the current master is now separated.
 - Installation and feature guides, the current manual and illustrated map key are grouped under Documentation.
 - These consolidated release notes replace separate version-specific note files in the current distribution. Historical releases, tags and original release notes remain in the [release archive](https://github.com/kartingkid/SeaTraffic-XP12/releases).
 - Separate downloads remain available for individual components.
@@ -55,7 +59,7 @@
 
 ## Installation and compatibility
 
-The prebuilt runtime targets Linux x86-64, glibc 2.38 or later; Debian 13 was the tested platform. Python applications require their own documented dependencies and Tk. The full published public sample fleet and route configurations are supplied; privately imported models, textures, user workspaces and installation preferences are excluded.
+The prebuilt runtime targets Linux x86-64, glibc 2.38 or later; Debian 13 was the tested platform. Python applications require their own documented dependencies and Tk. The published default fleet and route configurations are supplied; privately imported models, textures, user workspaces and installation preferences are not part of the standard distribution.
 
 Back up personal configuration before upgrading. Keep the plugin binary and shared map atlas together. Install program resources without overwriting private vessel or route data. See the documentation and licensing notices supplied with the distribution.
 

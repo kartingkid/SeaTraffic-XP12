@@ -1,4 +1,0 @@
-Pillow==13.0.0
-numpy==2.5.5
-tkintermapview==1.32
-urllib3==2.8.0

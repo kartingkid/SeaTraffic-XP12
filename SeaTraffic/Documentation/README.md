@@ -1,26 +1,14 @@
-# SeaTraffic documentation
+# SeaTraffic runtime documentation
 
-**Current optional Little Xpconnect:** [1.4.5-r1 setup guide](LITTLENAVMAP_SETUP.md) · [binary, corresponding source and checksums](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1). Tested with standard LNM/LNC 3.2.5. The previous guides and main v3.5.1 distribution remain available.
+SeaTraffic v3.5 for X-Plane 12. The runtime is a standalone plugin and requires no additional applications for standard operation.
 
-All guides below relate to functionality included in the current v3.5.1 distribution. Feature supplements retain their original publication versions.
+- [Installation and upgrades](INSTALLATION.md)
+- [Runtime user guide](USER_GUIDE.md)
+- [X-Plane vessel symbol key](SeaTraffic-v3.5-Map-Symbols.png)
+- [Optional Little Navmap connection](LITTLENAVMAP_SETUP.md)
 
-- [Installation and upgrading](INSTALLATION.md)
-- [User guide](USER_GUIDE.md)
-- [User and Technical Manual — Edition 3](SeaTraffic-User-and-Technical-Manual-Edition-3.pdf)
-- [XP12 vessel map symbols and colours](SeaTraffic-v3.5-Map-Symbols.png)
-- [Vessel integration supplement](SeaTraffic-v3.5-Vessel-Integration-Supplement.pdf)
-- [XP Ship Studio companion guide](XP-Ship-Studio-Companion-Guide.md)
-- [Little Navmap setup](LITTLENAVMAP_SETUP.md)
-- [Scheduling guide](SCHEDULING.md)
-- [Scheduling supplement](SeaTraffic-v3.2-Scheduling-Supplement.pdf)
-- [Animated smoke and fleet guide](V3.3-SMOKE-AND-FLEET.md)
-- [Smoke and fleet supplement](SeaTraffic-v3.3-Smoke-and-Fleet-Supplement.pdf)
-- [Collision avoidance supplement](SeaTraffic-v3.4-Collision-Avoidance-Supplement.pdf)
-- [Linux source build](BUILD_LINUX.md)
-- [Development guide](DEVELOPMENT.md)
-- [Contributing](CONTRIBUTING.md)
-- [Release process](RELEASING.md)
+Applicable runtime software, artwork, provenance and route data notices are in the adjacent `Licences/` directory.
 
-[Consolidated release notes](../RELEASE_NOTES.md)
+For source code and development documentation, see [SeaTraffic-XP12](https://github.com/kartingkid/SeaTraffic-XP12). If you wish to customise vessels or routes, the optional [SeaTraffic Studio](https://github.com/kartingkid/SeaTraffic-Studio) application includes its own full manual. [XP Ship Studio](https://github.com/kartingkid/XP-Ship-Studio) is a separate optional model converter.
 
-- [Development changelog](CHANGELOG.md)
+The accepted v3.5 runtime has not changed. The previous v3.5.1 release remains as originally published.

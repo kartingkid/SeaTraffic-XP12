@@ -1,24 +1,34 @@
 # SeaTraffic documentation
 
-**Current optional Little Xpconnect:** [1.4.5-r1 setup guide](LITTLENAVMAP_SETUP.md) · [binary, corresponding source and checksums](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1). Tested with standard LNM/LNC 3.2.5. The previous guides and main v3.5.1 distribution remain available.
+Current SeaTraffic runtime: **v3.5**. The published v3.5.1 distribution and earlier releases remain unchanged.
 
-All guides below relate to functionality included in the current v3.5.1 distribution. Feature supplements retain their original publication versions.
+## Runtime and optional integration
 
 - [Installation and upgrading](INSTALLATION.md)
-- [User guide](USER_GUIDE.md)
-- [User and Technical Manual — Edition 3](SeaTraffic-User-and-Technical-Manual-Edition-3.pdf)
-- [XP12 vessel map symbols and colours](SeaTraffic-v3.5-Map-Symbols.png)
-- [Vessel integration supplement](SeaTraffic-v3.5-Vessel-Integration-Supplement.pdf)
-- [XP Ship Studio companion guide](XP-Ship-Studio-Companion-Guide.md)
-- [Little Navmap setup](LITTLENAVMAP_SETUP.md)
-- [Scheduling guide](SCHEDULING.md)
-- [Scheduling supplement](SeaTraffic-v3.2-Scheduling-Supplement.pdf)
-- [Animated smoke and fleet guide](V3.3-SMOKE-AND-FLEET.md)
-- [Smoke and fleet supplement](SeaTraffic-v3.3-Smoke-and-Fleet-Supplement.pdf)
-- [Collision avoidance supplement](SeaTraffic-v3.4-Collision-Avoidance-Supplement.pdf)
+- [Runtime user guide](USER_GUIDE.md)
+- [XP12 vessel map category symbols and colours](SeaTraffic-v3.5-Map-Symbols.png)
+- [Little Navmap setup and connector technical reference](LITTLENAVMAP_SETUP.md)
+
+The runtime's `SeaTraffic/Documentation/` contains only the installation and runtime guides, optional connector instructions and the map symbol key.
+
+## Development
+
 - [Linux source build](BUILD_LINUX.md)
 - [Development guide](DEVELOPMENT.md)
 - [Contributing](CONTRIBUTING.md)
-- [Release process](RELEASING.md)
+- [Release management](RELEASING.md)
+- [Development changelog](CHANGELOG.md)
+- [Release notes and earlier releases](../RELEASE_NOTES.md)
+- [Licensing](../LICENSING.md) and [Attribution](../ATTRIBUTION.md)
 
-[Consolidated release notes](../RELEASE_NOTES.md)
+## Optional companion applications
+
+Detailed configuration and conversion manuals are maintained with their independently installable applications, rather than duplicating them in the runtime distribution.
+
+| Application | Documentation |
+|---|---|
+| SeaTraffic Studio — configuration, regional data, timetables, vessels, docking, lighting, wakes, smoke, deployment and recovery | [Studio manual and current supplements](https://github.com/kartingkid/SeaTraffic-Studio/tree/main/docs) |
+| XP Ship Studio — model conversion, preview and export | [Converter README](https://github.com/kartingkid/XP-Ship-Studio) |
+| Little Xpconnect — optional simulator connector | [Current independent release, source and checksums](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1) |
+
+The earlier combined manuals, version-specific supplements and bundled application snapshots remain available in the [historical release downloads](https://github.com/kartingkid/SeaTraffic-XP12/releases). The original v3.5.1 assets have not been repackaged.

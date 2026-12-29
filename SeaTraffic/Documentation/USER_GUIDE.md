@@ -1,40 +1,39 @@
-# SeaTraffic v3.5 — User guide
+# SeaTraffic v3.5 — Runtime user guide
 
-## Current distribution: SeaTraffic v3.5.1 (program v3.5)
+SeaTraffic displays animated marine traffic on predefined routes in X-Plane 12. It is not live AIS and does not require a route editor to operate.
 
-Read [SeaTraffic-v3.5-Vessel-Integration-Supplement.pdf](SeaTraffic-v3.5-Vessel-Integration-Supplement.pdf) and [RELEASE_NOTES.md](../RELEASE_NOTES.md). All fourteen vessel types are supported in Route Studio and the XP12 map; use the illustrated key for map symbols. The updated SeaTraffic-LittleXpconnect-v3.5 download enables kinds 1–14 in Little Navmap; its upstream identity is unchanged. The optional XP-Ship-Studio-v3.5-Source.zip is a separate MIT-licensed converter source download requiring Python, Tkinter, NumPy and Pillow. It contains no vessel models or textures. Regions and the previously published sample route/vessel files are unchanged. For an upgrade, back up the plugin and Studio workspace; preserve your routes, vessel catalogue, assignments, settings, lighting and models. Install the new plugin binary AND map_icons/vessel_types.png together. Use the new Studio source and docs; keep your personal workspace. Legacy per-vessel/category map PNGs are no longer used; never remove a referenced model texture. See the new supplement for vessel import/deployment and longer ripple wakes. This Linux runtime requires GLIBC symbol versions up to 2.38; other library dependencies also apply. The public visibility configuration retains 20 km render / 75 km tracking; private preferences and ferry frequencies are not included. The existing Edition 3 manual and earlier supplements remain valid for historical and unchanged features.
+## Start flying
 
+Install the complete [SeaTraffic runtime](INSTALLATION.md), start X-Plane near a supplied route and look for moving ships and ferries. The **Plugins → SeaTraffic** menu and X-Plane Plugin Admin provide runtime controls. Traffic depends on the route coverage, available models, simulator time and configured tracking or rendering distance.
 
-Start X-Plane near a covered marine route. SeaTraffic animates predefined traffic, not live AIS. Visibility depends on route coverage, available models and simulator conditions.
+## Vessel appearance and movement
 
-Use the SeaTraffic menu to control smoke, wakes and labels independently and X-Plane plugin controls to disable or enable the plugin. Vessels resume their saved positions within the same session; persistence across simulator restarts is not promised.
+SeaTraffic supports fourteen vessel types, rounded turns, acceleration and deceleration, configured ferry docking and terminal waits, automatic passing/speed adjustment and berth occupancy. Movement follows the supplied route geometry and configuration; it is not a guarantee of exact real-world vessel movements.
 
-Vessels can accelerate, decelerate, round intermediate turns and align at configured terminals. Terminal dwell and berth offsets are configurable. Legacy routes receive automatic motion profiles. Geometry and vessel suitability still depend on the route data.
+Use the SeaTraffic menu to control wakes, smoke and labels independently:
 
-Generic and individual vessel wakes are supported; appearance varies by model and configuration. Continuous routes retain assignment pools; scheduled routes support configurable fleet counts. Runtime ST-series tags are distinct from persistent catalogue IDs.
+- **Wakes:** generic and per-vessel wakes respond to vessel movement and settings.
+- **Smoke:** new emissions depend on movement and configured funnels. Fully berthed vessels do not produce new smoke; intensity and visibility can be adjusted using available settings.
+- **Labels:** runtime ST-series identifiers are distinct from persistent catalogue IDs.
 
-## Regions and Studio
+Disabling and re-enabling the plugin within a simulator session can resume saved vessel positions; persistence across simulator restarts is not promised. Legacy routes may operate continuously. Configured timetables and seasonal availability depend on simulator time.
 
-See INSTALLATION.md to switch supplied regions without Studio. Studio is optional and provides map-based editing, vessel assignments, terminal settings, simulation and deployment. Save changes locally, validate, close X-Plane, deploy the intended region and restart X-Plane. Configuration changes do not require recompilation. Recovery changes the selected plugin installation, not the active Studio workspace.
+## X-Plane map
 
-## Support
+[View the vessel category symbol key](SeaTraffic-v3.5-Map-Symbols.png). Shared category icons rotate with heading and remain approximately constant in screen size as the map zoom changes. The compatible optional Little Navmap integration uses its own boat symbols; see [Little Navmap setup](LITTLENAVMAP_SETUP.md).
 
-See INSTALLATION.md and LITTLENAVMAP_SETUP.md. Include simulator version, OS, release identifier, route area and relevant Log.txt excerpts when reporting problems. Remove private information from logs before sharing.
+## Visibility and performance
 
-## Scheduling in v3.2
+The previously published default visibility configuration is 20 km rendering and 75 km tracking. Actual display coverage and load depend on simulator conditions, settings and the active traffic. Use the SeaTraffic controls provided by the installed version and reduce unnecessary visual effects if needed. Personal visibility settings may differ.
 
-Select a route in Studio, choose Settings and set Operation to scheduled. Assign a suitable vessel using Assignments. Set Number of vessels and Departure interval (minutes). Continuous remains the default for legacy routes.
+## Optional customisation
 
-Enter both First departure and Last departure in UTC HH:MM, or leave both blank for unrestricted daily operation. Enter both seasonal dates in MM-DD format, or leave both blank for year-round operation. Departures are based on simulator UTC, not the computer clock. Existing journeys may finish after the departure window closes. Inactive scheduled vessels may be hidden.
+You do not need to edit the supplied configuration to use SeaTraffic. For your own route and vessel catalogue, use the independently maintained [SeaTraffic Studio](https://github.com/kartingkid/SeaTraffic-Studio) and its user guide. [XP Ship Studio](https://github.com/kartingkid/XP-Ship-Studio) is an optional converter for suitable FSX MDLX models. Those applications have separate installation and configuration manuals.
 
-For example, five vessels on a shuttle with a cycle of about 810 minutes and a 180-minute interval can depart at 10:00, 13:00, 16:00 and 19:00 UTC with a 10:00–21:30 departure window. A season of 04-01 to 09-30 restricts new departures. If too few vessels are available, the effective interval increases rather than increasing vessel speed. Check the Studio advisory, save, validate, close X-Plane, deploy and restart.
+For region installation and safe upgrades, see [Installation and upgrading](INSTALLATION.md). Never overwrite personal route or model resources without a verified backup.
 
-See the scheduling supplement for supported calendar fields and the v3.4 collision-avoidance supplement for current automatic passing, speed adjustment and berth-occupancy handling. Calendar handling uses simulator day-of-year without a year.
+## Reporting a problem
 
-## Animated smoke and the supplied fleet (v3.3)
+Provide the simulator version, OS, installed release, route or area, symptom and relevant redacted X-Plane Log.txt excerpts. Confirm the plugin binary and resources are installed together. Remove personal information and credentials before sharing logs.
 
-The 18 supplied vessels have lighting, wakes and smoke configured. Use Plugins → SeaTraffic → Show smoke to enable or disable smoke globally. Smoke is enabled by default on a fresh installation; the choice persists. Vessels do not emit new smoke while fully berthed. See [Animated Smoke and Fleet Guide](V3.3-SMOKE-AND-FLEET.md). Studio is optional. Use the compatible SeaTraffic-Regions-v3.3.1.zip region package with v3.5; preserve personal catalogue entries.
-
-## X-Plane map vessel categories
-
-See the illustrated key in SeaTraffic-v3.5-Vessel-Integration-Supplement.pdf and Studio Help. The fourteen coloured category symbols rotate with heading and remain approximately constant in on-screen size when zooming. Little Navmap uses its own boat symbols.
+For source code, development documentation and release history see the [SeaTraffic project](https://github.com/kartingkid/SeaTraffic-XP12).

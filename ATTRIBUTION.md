@@ -22,7 +22,7 @@ SeaTraffic and SeaTraffic Studio are distributed under the
 GNU Lesser General Public License version 2.1, subject to
 applicable original source notices.
 
-See LICENSE.md and LICENSING.md.
+See LICENSE.md and LICENSING.md. [SeaTraffic Studio](https://github.com/kartingkid/SeaTraffic-Studio) is now distributed in its own repository, with its own notices and default artwork inventory. [XP Ship Studio](https://github.com/kartingkid/XP-Ship-Studio) is separately distributed under its MIT software licence.
 
 The software licence does not automatically apply to artwork,
 route databases or independently licensed third-party software.

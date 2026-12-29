@@ -1,53 +1,72 @@
-# SeaTraffic v3.5 — Installation
+# SeaTraffic v3.5 — Installation and upgrades
 
-## Current distribution: SeaTraffic v3.5.1 (program v3.5)
-
-Read [SeaTraffic-v3.5-Vessel-Integration-Supplement.pdf](SeaTraffic-v3.5-Vessel-Integration-Supplement.pdf) and [RELEASE_NOTES.md](../RELEASE_NOTES.md). All fourteen vessel types are supported in Route Studio and the XP12 map; use the illustrated key for map symbols. The updated SeaTraffic-LittleXpconnect-v3.5 download enables kinds 1–14 in Little Navmap; its upstream identity is unchanged. The optional XP-Ship-Studio-v3.5-Source.zip is a separate MIT-licensed converter source download requiring Python, Tkinter, NumPy and Pillow. It contains no vessel models or textures. Regions and the previously published sample route/vessel files are unchanged. For an upgrade, back up the plugin and Studio workspace; preserve your routes, vessel catalogue, assignments, settings, lighting and models. Install the new plugin binary AND map_icons/vessel_types.png together. Use the new Studio source and docs; keep your personal workspace. Legacy per-vessel/category map PNGs are no longer used; never remove a referenced model texture. See the new supplement for vessel import/deployment and longer ripple wakes. This Linux runtime requires GLIBC symbol versions up to 2.38; other library dependencies also apply. The public visibility configuration retains 20 km render / 75 km tracking; private preferences and ferry frequencies are not included. The existing Edition 3 manual and earlier supplements remain valid for historical and unchanged features.
-
+SeaTraffic is the X-Plane 12 runtime plugin. The v3.5.1 release was a distribution-only update; the accepted runtime remains v3.5.
 
 ## Requirements
 
-X-Plane 12 on Linux x86-64, glibc 2.38 or later, libGL.so.1, and permission to write to Resources/plugins. Debian 13 with AMD/Vulkan is the tested environment. Other platforms are unverified. Some legacy routes reference separately installed OpenSceneryX models. Python, Studio, Qt and compilers are not needed for the prebuilt runtime.
+- X-Plane 12 on Linux x86-64.
+- glibc 2.38 or later and `libGL.so.1`.
+- Permission to install into `X-Plane 12/Resources/plugins/`.
 
-## Fresh installation (or clean replacement using the public sample data)
+Debian 13, AMD graphics and Vulkan were the tested environment. Other platforms are unverified. Some inherited routes may reference separately installed OpenSceneryX models. The prebuilt runtime does not require Python, Studio, Little Navmap, Qt or a compiler.
 
-1. Close X-Plane. Move any existing SeaTraffic folder to a safe backup location outside Resources/plugins.
-2. Extract the complete current repository Code ZIP or the Linux runtime release ZIP. The separate developer source archive is not a ready-to-install runtime.
-3. Copy the supplied SeaTraffic folder into X-Plane 12/Resources/plugins/.
-4. Verify that SeaTraffic/64/lin.xpl exists, with no extra nested SeaTraffic directory. Keep all supplied model, texture, icon and wake paths intact.
-5. Start X-Plane near a covered route and check for moving vessels and the SeaTraffic plugin menu.
+## Standard installation
 
-## Upgrade a personalised installation
+1. Close X-Plane.
+2. Back up any existing SeaTraffic folder outside `Resources/plugins/`.
+3. Download the [Linux runtime ZIP](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/SeaTraffic-v3.5.1-Linux-x86_64.zip). Alternatively use the current [repository Code ZIP](https://github.com/kartingkid/SeaTraffic-XP12/archive/refs/heads/master.zip) and extract only its `SeaTraffic/` directory. The developer source archive is not a ready-to-install runtime.
+4. Copy the full supplied SeaTraffic folder to `X-Plane 12/Resources/plugins/`.
+5. Check for `64/lin.xpl` directly within that folder. Start X-Plane near a covered marine route.
 
-With X-Plane and Studio closed, back up the complete existing plugin directory and Studio workspace outside Resources/plugins. For a previously working v3.4 or v3.5 development installation, preserve the user-owned route database, route assignments, route settings, route terminals, vessel catalogue, ship geometry and textures, wake resources, lighting/smoke configuration, region selections and preferences. Compare the new support resources with your installation before merging them; install the v3.5 binary and the shared `map_icons/vessel_types.png` atlas together. Do not copy the sample route/catalogue files over personal ones. Keep any PNG referenced by an OBJ8 model; retired standalone map icons are not model textures. For substantially older versions, use a separate clean installation of the complete runtime and migrate compatible user data through Studio rather than mixing unknown versions. Restart X-Plane after deploying changes.
+### Installed layout
 
-## Select a region without Studio
+```text
+X-Plane 12/
+└── Resources/
+    └── plugins/
+        └── SeaTraffic/
+            ├── 64/
+            │   └── lin.xpl
+            ├── ships/
+            ├── smoke/
+            ├── map_icons/
+            │   └── vessel_types.png
+            ├── Documentation/
+            ├── Licences/
+            ├── routes.txt
+            ├── ships.csv
+            ├── route_assignments.csv
+            ├── route_settings.csv
+            ├── route_terminals.csv
+            ├── vessel_smoke.csv
+            ├── visibility.conf
+            └── Supplied legacy OBJ/DDS models and generic wake resources
+```
 
-The intended default runtime configuration is Worldwide. Great Britain is an alternative British Isles route collection, including international crossings. Close X-Plane and back up the existing configuration. Extract the selected regional package separately, then copy all five files together into the SeaTraffic plugin root:
+This tree groups the many legacy models, their textures and generic OBJ/PNG wake files held directly in the plugin root. Keep those files in place as well as the subdirectories. Do not flatten the `ships/` directory.
 
-- routes.txt
-- ships.csv
-- route_assignments.csv
-- route_settings.csv
-- route_terminals.csv
+## Updating a personalised installation
 
-Use only matching configuration sets and compatible vessel resources. Replacing the set can replace personal edits and vessel catalogue entries; preserve them first. Do not mix route databases or delete model resources. Restart X-Plane. To return to Worldwide, repeat with its matching five files. No recompilation is required.
+Close X-Plane and any companion application first. Back up the complete plugin and any personal Studio workspace separately. If replacing a binary, install the compatible shared map icon atlas with it. Preserve the working route database, matching CSV configuration files, vessel catalogue, model and texture paths, custom lighting/wakes, smoke resources and visibility settings. Do not copy default data over a personal configuration just to update the executable.
+
+Older or substantially different installations may need a clean runtime baseline followed by migration of compatible data using [SeaTraffic Studio](https://github.com/kartingkid/SeaTraffic-Studio). Do not remove a PNG simply because its filename resembles a retired map icon; an OBJ8 model may reference it.
+
+## Optional regional configurations
+
+The published default route collection is Worldwide, with an alternative Great Britain collection. The [regional package](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/SeaTraffic-Regions-v3.3.1.zip) is optional. Follow the instructions supplied with the selected regional package. Keep the route database and its matching route settings, assignments and terminals together with the compatible catalogue and smoke configuration. The region package does not replace model or smoke resources. Back up the existing configuration; never mix incompatible data from different regions or releases. For a personalised fleet, use Studio's regional manager and deployment validation instead of overwriting the files manually.
+
+## Optional Little Navmap
+
+The [SeaTraffic-compatible Little Xpconnect 1.4.5-r1](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1) is installed separately. See [Little Navmap setup](LITTLENAVMAP_SETUP.md). Standard SeaTraffic does not require it.
 
 ## Troubleshooting
 
 | Symptom | Check |
 |---|---|
-| Plugin fails to load | Binary path, architecture, glibc, libGL and Log.txt |
-| No vessels | Route coverage, model resources, external scenery and Log.txt |
-| Missing wakes | Show wakes setting, route/vessel configuration and referenced OBJ/PNG files |
-| No Little Navmap contacts | Optional matching modified connector; see LITTLENAVMAP_SETUP.md |
+| Plugin fails to load | Binary location, Linux architecture, library dependencies and X-Plane Log.txt |
+| No vessels | Route coverage, simulator conditions, referenced models and the SeaTraffic plugin menu |
+| Missing wakes or smoke | Menu switches, vessel movement, catalogue settings and complete resource paths |
+| Missing map symbols | Shared map atlas and compatible plugin binary |
+| No Little Navmap vessels | Optional compatible connector and traffic display settings |
 
-The 30 generic wake files are only part of the resource set; individual vessel wakes also need their referenced textures. Keep the entire supplied runtime together.
-
-For source compilation see BUILD_LINUX.md and the Makefile. Back up the installed binary before replacing it. The optional modified Little Xpconnect connector is supplied as a separate v3.5 release asset.
-
-SeaTraffic v3.5 retains compatibility with legacy continuous route settings. See the v3.2 scheduling supplement for timetable configuration.
-
-## Fleet and region compatibility
-
-Install the complete v3.5 runtime, including ships/, smoke/, ships.csv and vessel_smoke.csv. Use SeaTraffic-Regions-v3.3.1.zip for a regional configuration. Back up personal configuration first. Copy the chosen region's route files and standard ships.csv and vessel_smoke.csv together; do not replace them with older catalogue files. The region package does not replace model or smoke resources. Studio is optional.
+See the [runtime user guide](USER_GUIDE.md) for normal operation. Source compilation and advanced development are documented in the [SeaTraffic project documentation](https://github.com/kartingkid/SeaTraffic-XP12/tree/master/Documentation).

@@ -74,29 +74,6 @@ Little Navmap uses its standard boat symbols. SeaTraffic's shared map symbol
 atlas and heading-aware coloured icons apply to the X-Plane map; standalone
 Little Navmap permanent vessel labels are not part of this integration.
 
-## How it works
-
-SeaTraffic publishes read-only telemetry. The modified connector appends
-validated boat traffic records without occupying TCAS aircraft slots or
-changing the standard Little Navmap client. The telemetry adapter checks five
-required float-array datarefs:
-
-- `seatraffic/ships/latitude`
-- `seatraffic/ships/longitude`
-- `seatraffic/ships/heading_deg`
-- `seatraffic/ships/speed_mps`
-- `seatraffic/ships/ship_kind` (integer categories 1 through 14)
-
-Optional `length_m`, `runtime_id` and textual `identity` datarefs
-under `seatraffic/ships/` improve vessel size and identity information.
-The adapter validates finite coordinates, headings, speeds, vessel categories
-and IDs, handles up to 256 entries and resolves datarefs at the point of the
-requested traffic update. Vessel entries use the standard BOAT traffic
-category, with identity information where supplied. Older datarefs use the
-existing fallback logic. The transport module retains the accepted shared-memory
-budget and drops farthest SeaTraffic entries if needed while preserving native
-aircraft and boat records. There is no requirement to modify the LNM renderer.
-
 ## Troubleshooting
 
 - **Ships missing, aircraft visible:** confirm the SeaTraffic-compatible
@@ -115,24 +92,6 @@ aircraft and boat records. There is no requirement to modify the LNM renderer.
   SeaTraffic's plugin, vessel definitions or Studio workspace to fix a
   connector-version problem.
 
-## Source and future compatibility
+## Further information
 
-This is an unofficial SeaTraffic-modified build of Alexander Barthel's
-[Little Xpconnect](https://github.com/albar965/littlexpconnect), using
-[aTools](https://github.com/albar965/atools). The upstream base is
-Little Xpconnect v1.4.5 (commit ebf55e953f25198e5830513f872bd55f778be42d)
-and aTools v4.2.5 (commit 2e9a9f10951b6e2026c0ea3627e9a49aa08f54bf).
-The corresponding source archive preserves the licences, provenance, overlay
-and isolated Qt 6 / C++20 build recipe; an authorised X-Plane SDK is required.
-It compiled independently on Debian 13.
-
-SeaTraffic-specific code is modularised in `seatrafficadapter.cpp`,
-`seatraffictransport.cpp` and `seatraffictransport.h`, plus a small set of
-guarded upstream integration hooks. Future connector upgrades follow an
-isolated source comparison, build, runtime acceptance and rollback procedure.
-A Little Navmap-only update does not automatically require rebuilding the
-connector: check compatibility and retest the accepted connector first.
-
-The private release maintenance toolkit and working baseline are development
-records; the public corresponding source archive and published checksums are
-the reproducible distribution references.
+The full adapter, dataref, upstream source and maintenance information is in the [SeaTraffic project connector guide](https://github.com/kartingkid/SeaTraffic-XP12/blob/master/Documentation/LITTLENAVMAP_SETUP.md). The [independent connector release](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1) supplies the binary, corresponding source, licence notices and checksums.

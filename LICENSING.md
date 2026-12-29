@@ -33,8 +33,7 @@ Medium vehicle ferry courtesy of Roy Leonard.
 
 The runtime archive supplies runtime artwork.
 
-The optional Studio distribution supplies the
-custom vessel generator.
+The optional [SeaTraffic Studio](https://github.com/kartingkid/SeaTraffic-Studio) project supplies the custom vessel generator and its applicable licences. [XP Ship Studio](https://github.com/kartingkid/XP-Ship-Studio) is a separate MIT-licensed converter. Neither application is bundled in the current SeaTraffic source tree. Their own code, asset inventories and notices govern their distributions.
 
 ## X-Plane SDK
 

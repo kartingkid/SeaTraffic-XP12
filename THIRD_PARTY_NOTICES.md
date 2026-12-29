@@ -68,6 +68,10 @@ copyright and licensing notices.
 Future connector releases must retain the applicable notices
 and provide the required corresponding source.
 
+## Independent companion applications
+
+[SeaTraffic Studio](https://github.com/kartingkid/SeaTraffic-Studio) and [XP Ship Studio](https://github.com/kartingkid/XP-Ship-Studio) are optional independent applications supplied with their own licence and third-party notices. The converter software is MIT-licensed; its source distribution does not include third-party FSX models or textures.
+
 ## Further information
 
 See:
