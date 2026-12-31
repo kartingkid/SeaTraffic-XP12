@@ -21,3 +21,6 @@ OpenStreetMap-derived databases are distributed
 separately under ODbL 1.0.
 
 See ATTRIBUTION.md and LICENSING.md.
+
+
+For v3.6 the optional SeaTraffic-modified connector is Little Xpconnect 1.4.5-r2. The [independent connector release](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r2) provides the matching binary, corresponding source, licences and checksums.

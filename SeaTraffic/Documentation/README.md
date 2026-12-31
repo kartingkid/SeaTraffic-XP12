@@ -1,5 +1,9 @@
 # SeaTraffic runtime documentation
 
+**Independent companions:** [SeaTraffic Studio](https://github.com/kartingkid/SeaTraffic-Studio) and [XP Ship Studio](https://github.com/kartingkid/XP-Ship-Studio) are downloaded from their own public repositories. They are not bundled in the active SeaTraffic-XP12 Code ZIP.
+
+**Current release: SeaTraffic and Studio v3.6.** Fifteen categories; matching optional Little Xpconnect 1.4.5-r2. See the [sailing supplement](SeaTraffic-v3.6-Sailing-Vessel-Supplement.pdf) and the [15-category map key](SeaTraffic-v3.6-Map-Symbols.png). Back up personal data before upgrading.
+
 SeaTraffic v3.5 for X-Plane 12. The runtime is a standalone plugin and requires no additional applications for standard operation.
 
 - [Installation and upgrades](INSTALLATION.md)

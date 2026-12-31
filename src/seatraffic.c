@@ -64,7 +64,7 @@ static int st_show_smoke = 1;
 static int st_collision_diagnostics = 0;
 static char mypath[PATH_MAX], *relpath;
 
-/* Macro L5.10: one shared 4 x 4 icon atlas for all fourteen ship kinds. */
+/* Macro L5.10: one shared 4 x 4 icon atlas for all fifteen ship kinds. */
 #define ST_MAP_SHEET_REL "map_icons/vessel_types.png"
 #define ST_MAP_SHEET_COLS 4
 #define ST_MAP_SHEET_ROWS 4
@@ -77,7 +77,7 @@ typedef char st_map_sheet_kind_order_check[
     (leisure == 0 && tourist == 1 && cruise == 2 && ped_sml == 3 &&
      ped_med == 4 && veh_sml == 5 && veh_med == 6 && veh_big == 7 &&
      cargo == 8 && tanker == 9 && fishing == 10 && military == 11 &&
-     tug == 12 && service == 13 && ship_kind_count == 14) ? 1 : -1];
+     tug == 12 && service == 13 && sail == 14 && ship_kind_count == 15) ? 1 : -1];
 
 const char * drefs[] = {NULL}; // nst0022
 
@@ -100,6 +100,7 @@ const ship_t ships[ship_kind_count] =
     { 10, 65, "military"},  /* ~19.4 knots */
     {  5, 15, "tug"     },  /* ~9.7 knots */
     {  6, 20, "service" },  /* ~11.7 knots */
+    {  4, 15, "sail"    },  /* ~7.8 knots; catalogue dimensions/speed override */
 };
 
 
@@ -769,6 +770,18 @@ static XPLMObjectRef st_side_objects[3] = {NULL};
  * Individual vessel wake configuration.
  */
 
+/* Macro N4.3: the actual vessel category takes precedence over the route.
+ * A sailing vessel has hull-driven wake, not a powered propeller wash. */
+static int st_sailing_wake(const active_route_t *a)
+{
+    if (!a)
+        return 0;
+    if (a->vessel && (int)a->vessel->category >= 0 &&
+        a->vessel->category < ship_kind_count)
+        return a->vessel->category == sail;
+    return a->route && a->route->ship_kind == sail;
+}
+
 static int st_vessel_wake_enabled(const active_route_t *a)
 {
     if (!a)
@@ -928,6 +941,28 @@ static float st_ripple_interval_for(float lifetime)
     /* Reserve one slot for the emission/expiry boundary. */
     return fmaxf(ST_RIPPLE_INTERVAL,
                  lifetime / (ST_RIPPLE_PAIRS - 1));
+}
+
+/* Sailing ripples start at the existing softer intermediate stage, fade to
+ * the final stage, expire sooner and are emitted less often.  No new textures
+ * or changes to the other fourteen categories' wake profile are needed. */
+static float st_profile_ripple_lifetime(const active_route_t *a, float lifetime)
+{
+    return st_sailing_wake(a) ? fminf(lifetime, 24.0f) : lifetime;
+}
+
+static float st_profile_ripple_interval(const active_route_t *a, float lifetime)
+{
+    float interval = st_ripple_interval_for(lifetime);
+    return st_sailing_wake(a) ? fmaxf(interval, 4.0f) : interval;
+}
+
+static int st_profile_ripple_fade(const active_route_t *a, float age, float lifetime)
+{
+    if (st_sailing_wake(a))
+        return age < lifetime * 0.5f ? 1 : 2;
+    return age < lifetime / 3.0f ? 0 :
+           age < lifetime * (2.0f / 3.0f) ? 1 : 2;
 }
 
 /*
@@ -1152,9 +1187,7 @@ static void st_ripples_update(
         }
 
         /* Stretch the existing three fade stages with the wake reach. */
-        int fade =
-            age < p->lifetime / 3.0f ? 0 :
-            age < p->lifetime * (2.0f / 3.0f) ? 1 : 2;
+        int fade = st_profile_ripple_fade(t->owner, age, p->lifetime);
 
         if (fade != p->fade)
         {
@@ -1210,13 +1243,14 @@ static void st_ripple_spawn(
     if (length <= 0.0f || beam <= 0.0f)
         return;
 
-    lifetime = st_ripple_lifetime_for(length, speed, st_wake_kind(a));
+    lifetime = st_profile_ripple_lifetime(a,
+        st_ripple_lifetime_for(length, speed, st_wake_kind(a)));
 
     if (now < t->last_ripple_spawn)
         t->last_ripple_spawn = -1000.0f;
 
     if (now - t->last_ripple_spawn <
-        st_ripple_interval_for(lifetime))
+        st_profile_ripple_interval(a, lifetime))
         return;
 
     t->last_ripple_spawn = now;
@@ -1302,7 +1336,8 @@ static void st_ripple_spawn(
         }
     }
 
-    if (!st_ripple_create_instances(p, a, 0))
+    if (!st_ripple_create_instances(p, a,
+            st_profile_ripple_fade(a, 0.0f, lifetime)))
     {
         st_ripple_destroy(p);
         return;
@@ -1429,6 +1464,8 @@ static void st_wake_trails_update(float now, float view_x, float view_z)
             int fade, kind;
             float lifetime, fade1, fade2;
             if (!p->active) continue;
+            /* Do not retain powered stern patches for sailing vessels. */
+            if (st_sailing_wake(t->owner)) { st_patch_destroy(p); continue; }
             age=now-p->born;
             kind=st_wake_kind(t->owner);
             lifetime=st_trail_lifetime(kind);
@@ -1599,6 +1636,10 @@ static void st_wake_trails_update(float now, float view_x, float view_z)
          */
         if (st_ripple_speed_ready(a, speed))
             st_ripple_spawn(t, a, now, speed);
+
+        /* Keep the individual, hull-following stern infill above.  Sailing
+         * vessels do not emit the broad shared motor/propeller wash. */
+        if (st_sailing_wake(a)) continue;
 
         if (now-t->last_spawn<ST_TRAIL_INTERVAL) continue;
         p=&t->patches[t->next_patch];
@@ -5491,7 +5532,7 @@ static void st_map_icons_init(void)
         return;
     }
     st_map_sheet_available = 1;
-    XPLMDebugString("SeaTraffic: Shared map icon sheet ready (14 categories)\n");
+    XPLMDebugString("SeaTraffic: Shared map icon sheet ready (15 categories)\n");
     XPLMDebugString("SeaTraffic: Map icons use fixed 40 UI-unit size\n");
 }
 

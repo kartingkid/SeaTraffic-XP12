@@ -1,0 +1,55 @@
+SeaTraffic v3.6 — Sailing vessel integration
+31 December 2026
+
+1. What changed
+The fifteenth vessel category is Sailing vessel (sail), category number 15.
+The original fourteen category IDs and map symbols are unchanged. The new
+shared map atlas includes the sailing symbol. Default sailing speed is 4 m/s
+(about 7.8 knots); default full length is 30 m. Registered vessel
+dimensions and speed and explicit route settings can override defaults.
+
+2. Prepare and convert a vessel
+Use a compatible model you have permission to use. The optional XP Ship
+Studio companion converts supported static FSX MDLX models into X-Plane
+OBJ8. Extended FS70 DXT1/DXT3/DXT5 BMP texture decoding and automatic
+texture-atlas fitting within 4096 x 4096 are supported by the updated
+converter. Source textures are not modified. Review the final OBJ8 preview
+and textures; protect original files. The converter includes no ship models.
+
+3. Studio workflow
+Choose Sailing vessel when exporting/importing or registering the OBJ8.
+Review the vessel name, dimensions, speed, model and individual wakes.
+Create or select a Sailing vessel route, assign the registered vessel,
+enable it, and save. Deploy vessel resources if the model or its resources
+changed and deploy route configuration if the route or assignment changed.
+Restart X-Plane with the updated runtime and shared icon atlas.
+
+4. Wakes and smoke
+Sailing vessels retain a slim individual stern trail without the shared
+motor-propelled stern patches. Side and bow wake controls remain available.
+Sailing ripple emission is spaced at least 4 seconds apart with a maximum
+24-second lifetime. Route wake overrides still apply; blank fields use
+plugin defaults. Smoke is opt-in for sailing vessels. Other categories
+retain their established wake behaviour.
+
+5. Install and upgrade safely
+Before replacing anything, close the applications and back up the complete
+plugin and Studio workspace, including routes, catalogue, assignments,
+settings, lighting and personal models. Install the runtime binary and
+map_icons/vessel_types.png together. A fresh Studio installation copies
+approved defaults into its own workspace and regions; an existing workspace
+is preserved. Do not overwrite a personal installation with sample data.
+
+6. Little Navmap
+Use the separate SeaTraffic Little Xpconnect 1.4.5-r2 Linux connector
+with the sailing-aware runtime. Upstream versions remain Little Xpconnect
+1.4.5 and aTools 4.2.5. The modified connector is optional for X-Plane and
+is supplied with corresponding source, licence notices and checksums.
+The existing Edition 3 manual and earlier supplements remain available
+for established features. The v3.5 built-in map key is a historical guide;
+use the v3.6 map key for all fifteen categories.
+
+7. Distribution scope
+The prior approved public fleet and regional data are unchanged.
+No personal route, private model or sailing ship is supplied. A compatible
+sailing OBJ8 must be obtained or converted and registered by the user.

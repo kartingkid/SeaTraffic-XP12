@@ -1,4 +1,8 @@
-# SeaTraffic v3.5 — Installation and upgrades
+# SeaTraffic v3.6 — Installation and upgrades
+
+**Independent companions:** [SeaTraffic Studio](https://github.com/kartingkid/SeaTraffic-Studio) and [XP Ship Studio](https://github.com/kartingkid/XP-Ship-Studio) are downloaded from their own public repositories. They are not bundled in the active SeaTraffic-XP12 Code ZIP.
+
+**Current release: SeaTraffic and Studio v3.6.** Fifteen categories; matching optional Little Xpconnect 1.4.5-r2. See the [sailing supplement](SeaTraffic-v3.6-Sailing-Vessel-Supplement.pdf) and the [15-category map key](SeaTraffic-v3.6-Map-Symbols.png). Back up personal data before upgrading.
 
 SeaTraffic is the X-Plane 12 runtime plugin. The v3.5.1 release was a distribution-only update; the accepted runtime remains v3.5.
 
@@ -14,7 +18,7 @@ Debian 13, AMD graphics and Vulkan were the tested environment. Other platforms 
 
 1. Close X-Plane.
 2. Back up any existing SeaTraffic folder outside `Resources/plugins/`.
-3. Download the [Linux runtime ZIP](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.5.1/SeaTraffic-v3.5.1-Linux-x86_64.zip). Alternatively use the current [repository Code ZIP](https://github.com/kartingkid/SeaTraffic-XP12/archive/refs/heads/master.zip) and extract only its `SeaTraffic/` directory. The developer source archive is not a ready-to-install runtime.
+3. Download the [Linux runtime ZIP](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/v3.6/SeaTraffic-v3.6-Linux-x86_64.zip). Alternatively use the current [repository Code ZIP](https://github.com/kartingkid/SeaTraffic-XP12/archive/refs/heads/master.zip) and extract only its `SeaTraffic/` directory. The developer source archive is not a ready-to-install runtime.
 4. Copy the full supplied SeaTraffic folder to `X-Plane 12/Resources/plugins/`.
 5. Check for `64/lin.xpl` directly within that folder. Start X-Plane near a covered marine route.
 
@@ -57,7 +61,7 @@ The published default route collection is Worldwide, with an alternative Great B
 
 ## Optional Little Navmap
 
-The [SeaTraffic-compatible Little Xpconnect 1.4.5-r1](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1) is installed separately. See [Little Navmap setup](LITTLENAVMAP_SETUP.md). Standard SeaTraffic does not require it.
+The [SeaTraffic-compatible Little Xpconnect 1.4.5-r2](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r2) is installed separately. See [Little Navmap setup](LITTLENAVMAP_SETUP.md). Standard SeaTraffic does not require it.
 
 ## Troubleshooting
 

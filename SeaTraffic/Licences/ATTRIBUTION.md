@@ -78,3 +78,6 @@ No endorsement by Laminar Research is implied.
 ## v3.3 project artwork and smoke
 
 New and revised project artwork and smoke assets reviewed for v3.3 are licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Attribution: SeaTraffic project contributors. See ../Licences/FINAL-ARTWORK-LICENCES.csv for the asset-specific licence and provenance record. Existing upstream and third-party terms and notices remain unchanged.
+
+
+For v3.6 the optional SeaTraffic-modified connector is Little Xpconnect 1.4.5-r2. The [independent connector release](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r2) provides the matching binary, corresponding source, licences and checksums.

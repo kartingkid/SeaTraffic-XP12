@@ -1,3 +1,23 @@
+# SeaTraffic v3.6 — Sailing vessel integration
+
+31 December 2026
+
+- Fifteen vessel categories throughout the runtime, Studio, route editor, catalogue, import, assignment and X-Plane map.
+- New sailing category (`sail`, kind 15); all earlier IDs and icon pixels retained.
+- Sailing defaults: approximately 7.8 knots and 30 m full length; registered vessel details and explicit route overrides may take precedence.
+- Narrow individual sailing stern trail without the shared motor-propelled stern patches, with softer ripple timing. Existing wake controls and the other fourteen category paths are retained. Sailing funnel smoke is opt-in.
+- Optional separately maintained Little Xpconnect 1.4.5-r2 supports kind 15. The upstream Little Xpconnect and aTools versions remain 1.4.5 and 4.2.5. Obtain the matching connector binary, corresponding source and checksums together.
+- XP Ship Studio companion: extended FS70 DXT1/DXT3/DXT5 BMP texture decoding and automatic texture atlas fitting within 4096 × 4096, without modifying source textures.
+- Fresh Studio installation initialises the approved default workspace, regions and lighting seeds; existing personal configurations are preserved.
+- The previously published sample vessel resources and regional data are unchanged. No personal model or sailing route is included; a compatible sailing vessel must be supplied by the user.
+
+## Upgrading
+
+Back up personal data. Install the runtime binary **and** shared `map_icons/vessel_types.png` together. Update Studio code and documentation without overwriting its existing workspace. For Little Navmap use the matching optional r2 connector; it is released independently. See the sailing vessel supplement and the 15-category map key. The earlier Edition 3 manual and supplements remain applicable to unchanged and historical features.
+
+
+---
+
 # SeaTraffic — Release notes
 
 ## Repository separation — 29 December 2026

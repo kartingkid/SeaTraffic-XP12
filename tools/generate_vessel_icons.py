@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build SeaTraffic's original, standard 14-cell vessel icon atlas."""
+"""Build SeaTraffic's original, standard 15-category vessel icon atlas."""
 from pathlib import Path
 from PIL import Image, ImageDraw
 import argparse
@@ -24,6 +24,7 @@ TYPES=(
     ('military','#93b87c',((32,3),(40,16),(43,26),(40,52),(32,57),(24,52),(21,26),(24,16)),'military'),
     ('tug','#bd9b73',((32,15),(42,18),(46,29),(46,42),(40,50),(24,50),(18,42),(18,29),(22,18)),'tug'),
     ('service','#79accb',((32,8),(44,19),(46,43),(42,53),(22,53),(18,43),(20,19)),'service'),
+    ('sail','#e9e6d2',((32,4),(42,22),(43,38),(38,54),(26,54),(21,38),(22,22)),'sail'),
 )
 def draw_icon(item):
     token,color,coords,kind=item
@@ -72,6 +73,12 @@ def draw_icon(item):
         rect((27,24,37,32),light);line(((26,40),(38,40)),dark,3)
     elif kind=='service':
         rect((26,25,38,32),light);rect((26,38,38,46),dark)
+    elif kind=='sail':
+        # Heading-up hull with two contrasting triangular sails and a mast.
+        d.polygon(points(((31,15),(25,29),(31,29))),fill=light,outline=dark,width=SCALE)
+        d.polygon(points(((33,19),(40,40),(33,40))),fill=light,outline=dark,width=SCALE)
+        line(((32,14),(32,46)),dark,2)
+        rect((28,47,36,50),dark)
     # Transparent padding keeps adjacent atlas cells clear at texture edges.
     fitted=im.resize((CELL-8,CELL-8),Image.Resampling.LANCZOS)
     cell=Image.new("RGBA",(CELL,CELL),(0,0,0,0))

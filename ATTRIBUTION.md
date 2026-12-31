@@ -107,7 +107,7 @@ Little Xpconnect is a separately maintained optional connector
 by Alexander Barthel, licensed under GNU GPL version 3 or later,
 with aTools as its upstream dependency.
 
-The SeaTraffic-modified Little Xpconnect build 1.4.5-r1 is
+The SeaTraffic-modified Little Xpconnect build 1.4.5-r2 is
 available as an optional supplementary distribution.
 
 The standalone SeaTraffic runtime does not require Little
@@ -116,7 +116,7 @@ Xpconnect.
 Corresponding source, connector binary, licence notices and
 checksums are available at:
 
-https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1
+https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r2
 
 The connector and aTools retain their applicable upstream
 copyright and licensing notices.
@@ -146,3 +146,6 @@ Additional licensing information is maintained in:
 
 Refer to the asset-specific licence inventory and original
 copyright notices for the applicable terms.
+
+
+For v3.6 the optional SeaTraffic-modified connector is Little Xpconnect 1.4.5-r2. The [independent connector release](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r2) provides the matching binary, corresponding source, licences and checksums.

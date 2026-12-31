@@ -1,4 +1,8 @@
-# SeaTraffic v3.5 — Runtime user guide
+# SeaTraffic v3.6 — Runtime user guide
+
+**Independent companions:** [SeaTraffic Studio](https://github.com/kartingkid/SeaTraffic-Studio) and [XP Ship Studio](https://github.com/kartingkid/XP-Ship-Studio) are downloaded from their own public repositories. They are not bundled in the active SeaTraffic-XP12 Code ZIP.
+
+**Current release: SeaTraffic and Studio v3.6.** Fifteen categories; matching optional Little Xpconnect 1.4.5-r2. See the [sailing supplement](SeaTraffic-v3.6-Sailing-Vessel-Supplement.pdf) and the [15-category map key](SeaTraffic-v3.6-Map-Symbols.png). Back up personal data before upgrading.
 
 SeaTraffic displays animated marine traffic on predefined routes in X-Plane 12. It is not live AIS and does not require a route editor to operate.
 
@@ -8,7 +12,7 @@ Install the complete [SeaTraffic runtime](INSTALLATION.md), start X-Plane near a
 
 ## Vessel appearance and movement
 
-SeaTraffic supports fourteen vessel types, rounded turns, acceleration and deceleration, configured ferry docking and terminal waits, automatic passing/speed adjustment and berth occupancy. Movement follows the supplied route geometry and configuration; it is not a guarantee of exact real-world vessel movements.
+SeaTraffic supports fifteen vessel types, rounded turns, acceleration and deceleration, configured ferry docking and terminal waits, automatic passing/speed adjustment and berth occupancy. Movement follows the supplied route geometry and configuration; it is not a guarantee of exact real-world vessel movements.
 
 Use the SeaTraffic menu to control wakes, smoke and labels independently:
 

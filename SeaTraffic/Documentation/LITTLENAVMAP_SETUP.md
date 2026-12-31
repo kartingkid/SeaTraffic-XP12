@@ -1,18 +1,20 @@
 # Optional Little Navmap integration for SeaTraffic
 
+**Independent companions:** [SeaTraffic Studio](https://github.com/kartingkid/SeaTraffic-Studio) and [XP Ship Studio](https://github.com/kartingkid/XP-Ship-Studio) are downloaded from their own public repositories. They are not bundled in the active SeaTraffic-XP12 Code ZIP.
+
+**Current release: SeaTraffic and Studio v3.6.** Fifteen categories; matching optional Little Xpconnect 1.4.5-r2. See the [sailing supplement](SeaTraffic-v3.6-Sailing-Vessel-Supplement.pdf) and the [15-category map key](SeaTraffic-v3.6-Map-Symbols.png). Back up personal data before upgrading.
+
 ## Current accepted configuration
 
-SeaTraffic and SeaTraffic Route Studio remain at **v3.5**. SeaTraffic v3.5.1 is
-a distribution-only update: it does not change either program. The optional
-connector is released and maintained independently.
+SeaTraffic and SeaTraffic Route Studio are at **v3.6**. The optional connector is released and maintained independently.
 
 | Component | Tested version |
 | --- | --- |
 | X-Plane | X-Plane 12, Linux x86-64 |
-| SeaTraffic / Route Studio | v3.5 (v3.5.1 distribution) |
+| SeaTraffic / Route Studio | v3.6 |
 | Little Navmap | 3.2.5, official unmodified application |
 | Little Navconnect | 3.2.5, official unmodified application |
-| Little Xpconnect | 1.4.5-r1, SeaTraffic-modified build |
+| Little Xpconnect | 1.4.5-r2, SeaTraffic-modified build |
 | aTools | v4.2.5, pinned upstream dependency |
 | Build workstation | Debian 13, Qt 6.8.2, x86-64 |
 
@@ -24,10 +26,10 @@ connector. Other platforms or future releases are not automatically validated.
 
 ## Download
 
-- [SeaTraffic Little Xpconnect 1.4.5-r1 — Linux x86-64 ZIP](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/connector-1.4.5-r1/SeaTraffic-LittleXpconnect-1.4.5-r1-Linux-x86_64.zip)
-- [Corresponding source archive](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/connector-1.4.5-r1/SeaTraffic-LittleXpconnect-1.4.5-r1-Source.tar.gz)
-- [SHA-256 checksums](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/connector-1.4.5-r1/SHA256SUMS.txt)
-- [Connector release and release notes](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1)
+- [SeaTraffic Little Xpconnect 1.4.5-r2 — Linux x86-64 ZIP](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/connector-1.4.5-r2/SeaTraffic-LittleXpconnect-1.4.5-r2-Linux-x86_64.zip)
+- [Corresponding source archive](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/connector-1.4.5-r2/SeaTraffic-LittleXpconnect-1.4.5-r2-Source.tar.gz)
+- [SHA-256 checksums](https://github.com/kartingkid/SeaTraffic-XP12/releases/download/connector-1.4.5-r2/SHA256SUMS.txt)
+- [Connector release and release notes](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r2)
 
 The current GitHub Code ZIP includes the ready-to-install connector in its
 `Little Xpconnect/` folder. The previous connector assets remain in the earlier
@@ -94,4 +96,4 @@ Little Navmap permanent vessel labels are not part of this integration.
 
 ## Further information
 
-The full adapter, dataref, upstream source and maintenance information is in the [SeaTraffic project connector guide](https://github.com/kartingkid/SeaTraffic-XP12/blob/master/Documentation/LITTLENAVMAP_SETUP.md). The [independent connector release](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r1) supplies the binary, corresponding source, licence notices and checksums.
+The full adapter, dataref, upstream source and maintenance information is in the [SeaTraffic project connector guide](https://github.com/kartingkid/SeaTraffic-XP12/blob/master/Documentation/LITTLENAVMAP_SETUP.md). The [independent connector release](https://github.com/kartingkid/SeaTraffic-XP12/releases/tag/connector-1.4.5-r2) supplies the binary, corresponding source, licence notices and checksums.

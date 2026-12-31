@@ -3,7 +3,7 @@
 # Plugin name
 NAME=SeaTraffic
 # Version number
-PLUGINVERSION=3.5
+PLUGINVERSION=3.6
 # Build target
 TARGET=lin.xpl
 # Build directory

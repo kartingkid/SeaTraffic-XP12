@@ -94,7 +94,7 @@
 /* Kinds of ships we recognise */
 typedef enum	/* use -fshort-enums with gcc */
 {
-    leisure, tourist, cruise, ped_sml, ped_med, veh_sml, veh_med, veh_big, cargo, tanker, fishing, military, tug, service,
+    leisure, tourist, cruise, ped_sml, ped_med, veh_sml, veh_med, veh_big, cargo, tanker, fishing, military, tug, service, sail,
     ship_kind_count
 } ship_kind_t;
 
